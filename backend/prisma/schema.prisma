@@ -1,0 +1,71 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Merchant {
+  id        String     @id @default(uuid())
+  name      String     @db.VarChar(255)
+  email     String     @unique @db.VarChar(255)
+  api_key   String     @unique @db.VarChar(64)
+  api_secret String    @db.VarChar(64)
+  webhook_url String?  @db.Text
+  is_active Boolean    @default(true)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  orders    Order[]
+  payments  Payment[]
+
+  @@map("merchants")
+}
+
+model Order {
+  id          String    @id
+  merchant_id String
+  amount      Int
+  currency    String    @default("INR") @db.VarChar(3)
+  receipt     String?   @db.VarChar(255)
+  notes       Json?
+  status      String    @default("created") @db.VarChar(20)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  merchant   Merchant  @relation(fields: [merchant_id], references: [id])
+  payments   Payment[]
+
+  @@index([merchant_id])
+  @@map("orders")
+}
+
+model Payment {
+  id              String    @id
+  order_id        String
+  merchant_id     String
+  amount          Int
+  currency        String    @default("INR") @db.VarChar(3)
+  method          String    @db.VarChar(20)
+  status          String    @default("processing") @db.VarChar(20)
+  vpa             String?   @db.VarChar(255)
+  card_network    String?   @db.VarChar(20)
+  card_last4      String?   @db.VarChar(4)
+  error_code      String?   @db.VarChar(50)
+  error_description String? @db.Text
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  order    Order     @relation(fields: [order_id], references: [id])
+  merchant Merchant  @relation(fields: [merchant_id], references: [id])
+
+  @@index([order_id])
+  @@index([status])
+  @@index([merchant_id])
+  @@map("payments")
+}
