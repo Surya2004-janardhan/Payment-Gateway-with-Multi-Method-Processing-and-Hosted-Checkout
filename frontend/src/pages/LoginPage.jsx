@@ -1,27 +1,21 @@
-import React, { useState } from "react";
-import axios from "axios";
-import "./LoginPage.css";
+import React, { useState } from 'react';
+import axios from 'axios';
 
 function LoginPage({ onLogin }) {
-  const [apiKey, setApiKey] = useState("");
-  const [apiSecret, setApiSecret] = useState("");
+  const [apiKey, setApiKey] = useState('');
+  const [apiSecret, setApiSecret] = useState('');
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError("");
+    setError('');
     setLoading(true);
 
     try {
-      // Get test merchant details
-      const response = await axios.get(
-        "http://localhost:8000/api/v1/test/merchant"
-      );
-
+      const response = await axios.get('http://localhost:8000/api/v1/test/merchant');
       const merchant = response.data;
 
-      // Validate credentials
       if (merchant.api_key === apiKey && merchant.seeded) {
         onLogin({
           id: merchant.id,
@@ -30,29 +24,27 @@ function LoginPage({ onLogin }) {
           api_secret: apiSecret,
         });
       } else {
-        setError("Invalid API credentials");
+        setError('Invalid API credentials');
       }
     } catch (err) {
-      setError("Failed to authenticate. Make sure the backend is running.");
-      console.error("Login error:", err);
+      setError('Failed to authenticate. Make sure the backend is running.');
+      console.error('Login error:', err);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="login-container">
-      <div className="login-card">
-        <div className="login-header">
-          <h1 data-testid="login-title">Payment Gateway</h1>
-          <p data-testid="login-subtitle">Merchant Dashboard</p>
+    <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 px-4">
+      <div className="w-full max-w-md bg-white rounded-lg shadow-2xl p-10">
+        <div className="text-center mb-8">
+          <h1 data-testid="login-title" className="text-3xl font-bold text-indigo-600 mb-2">Payment Gateway</h1>
+          <p data-testid="login-subtitle" className="text-gray-600 text-sm">Merchant Dashboard</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="login-form">
-          <div className="form-group">
-            <label htmlFor="api-key" data-testid="api-key-label">
-              API Key
-            </label>
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <div>
+            <label htmlFor="api-key" data-testid="api-key-label" className="block text-sm font-semibold text-gray-700 mb-2">API Key</label>
             <input
               id="api-key"
               data-testid="api-key-input"
@@ -61,13 +53,12 @@ function LoginPage({ onLogin }) {
               onChange={(e) => setApiKey(e.target.value)}
               placeholder="Enter your API key"
               required
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
             />
           </div>
 
-          <div className="form-group">
-            <label htmlFor="api-secret" data-testid="api-secret-label">
-              API Secret
-            </label>
+          <div>
+            <label htmlFor="api-secret" data-testid="api-secret-label" className="block text-sm font-semibold text-gray-700 mb-2">API Secret</label>
             <input
               id="api-secret"
               data-testid="api-secret-input"
@@ -76,33 +67,26 @@ function LoginPage({ onLogin }) {
               onChange={(e) => setApiSecret(e.target.value)}
               placeholder="Enter your API secret"
               required
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
             />
           </div>
 
-          {error && (
-            <div className="error-message" data-testid="login-error">
-              {error}
-            </div>
-          )}
+          {error && <div data-testid="login-error" className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
 
           <button
             type="submit"
             disabled={loading}
             data-testid="login-button"
-            className="login-button"
+            className="w-full bg-gradient-to-r from-indigo-500 to-purple-600 text-white font-semibold py-2 rounded-lg hover:shadow-lg transform hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {loading ? "Signing in..." : "Sign In"}
+            {loading ? 'Signing in...' : 'Sign In'}
           </button>
         </form>
 
-        <div className="login-footer">
-          <p data-testid="demo-credentials">Demo Credentials:</p>
-          <p className="demo-key" data-testid="demo-api-key">
-            API Key: test_key_550e8400e29b41d4a716446655440000
-          </p>
-          <p className="demo-secret" data-testid="demo-api-secret">
-            API Secret: test_secret_550e8400e29b41d4a716446655440000
-          </p>
+        <div className="mt-8 pt-8 border-t border-gray-200">
+          <p data-testid="demo-credentials" className="text-xs text-gray-600 text-center mb-2 font-semibold">Demo Credentials:</p>
+          <p data-testid="demo-api-key" className="text-xs text-gray-600 text-center font-mono break-all">API Key: test_key_550e8400e29b41d4a716446655440000</p>
+          <p data-testid="demo-api-secret" className="text-xs text-gray-600 text-center font-mono break-all">API Secret: test_secret_550e8400e29b41d4a716446655440000</p>
         </div>
       </div>
     </div>
