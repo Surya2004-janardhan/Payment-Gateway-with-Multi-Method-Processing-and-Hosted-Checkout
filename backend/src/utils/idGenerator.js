@@ -3,7 +3,7 @@
 /**
  * Generate random alphanumeric string of specified length
  */
-function generateRandomString(length) {
+export function generateRandomString(length) {
   const chars =
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
   let result = "";
@@ -16,19 +16,13 @@ function generateRandomString(length) {
 /**
  * Generate order ID in format: order_XXXXXXXXXXXXXXXX (16 alphanumeric chars)
  */
-function generateOrderId() {
+export function generateOrderId() {
   return `order_${generateRandomString(16)}`;
 }
 
 /**
  * Generate payment ID in format: pay_XXXXXXXXXXXXXXXX (16 alphanumeric chars)
  */
-function generatePaymentId() {
+export function generatePaymentId() {
   return `pay_${generateRandomString(16)}`;
 }
-
-module.exports = {
-  generateOrderId,
-  generatePaymentId,
-  generateRandomString,
-};
