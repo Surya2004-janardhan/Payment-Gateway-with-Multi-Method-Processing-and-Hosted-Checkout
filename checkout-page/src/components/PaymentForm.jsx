@@ -1,233 +1,159 @@
 import React, { useState } from "react";
 import axios from "axios";
-import "./PaymentForm.css";
+import PaymentStatusPage from "../pages/PaymentStatusPage";
 
-function PaymentForm({ order, onPaymentSuccess }) {
+function PaymentForm({ order }) {
   const [paymentMethod, setPaymentMethod] = useState("upi");
   const [formData, setFormData] = useState({
-    vpa: "",
-    cardNumber: "",
-    expiryMonth: "",
-    expiryYear: "",
-    cvv: "",
-    holderName: "",
+    upi_id: "",
+    card_number: "",
+    card_expiry: "",
+    card_cvv: "",
   });
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [paymentStatus, setPaymentStatus] = useState(null);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
+    setFormData({ ...formData, [name]: value });
   };
 
-  const handleSubmit = async (e) => {
+  const handlePayment = async (e) => {
     e.preventDefault();
-    setError("");
     setLoading(true);
 
     try {
-      const payload = {
-        order_id: order.id,
+      const response = await axios.post(`/api/v1/orders/\${order.id}/payment`, {
         method: paymentMethod,
-      };
+        ...formData,
+      });
 
-      if (paymentMethod === "upi") {
-        if (!formData.vpa) {
-          throw new Error("VPA is required");
-        }
-        payload.vpa = formData.vpa;
-      } else {
-        if (
-          !formData.cardNumber ||
-          !formData.expiryMonth ||
-          !formData.expiryYear ||
-          !formData.cvv ||
-          !formData.holderName
-        ) {
-          throw new Error("All card fields are required");
-        }
-        payload.card = {
-          number: formData.cardNumber.replace(/\s/g, ""),
-          expiry_month: formData.expiryMonth,
-          expiry_year: formData.expiryYear,
-          cvv: formData.cvv,
-          holder_name: formData.holderName,
-        };
-      }
-
-      const response = await axios.post(
-        "http://localhost:8000/api/v1/payments/public",
-        payload
-      );
-
-      const payment = response.data;
-      onPaymentSuccess(payment.id);
-    } catch (err) {
-      setError(err.message || "Failed to process payment");
-      console.error("Payment error:", err);
+      setPaymentStatus(response.data);
+    } catch (error) {
+      setPaymentStatus({ status: "failed", message: error.response?.data?.message || "Payment failed" });
     } finally {
       setLoading(false);
     }
   };
 
+  if (paymentStatus) {
+    return <PaymentStatusPage status={paymentStatus} />;
+  }
+
   return (
-    <form
-      className="payment-form"
-      onSubmit={handleSubmit}
-      data-testid="payment-form"
-    >
-      <h2 data-testid="payment-title">Payment Method</h2>
+    <form data-testid="payment-form" onSubmit={handlePayment} className="bg-white rounded-lg shadow p-6">
+      <h2 className="text-2xl font-bold text-gray-900 mb-6">Payment Method</h2>
 
-      <div className="payment-methods">
-        <label className="method-option" data-testid="upi-option">
-          <input
-            type="radio"
-            name="method"
-            value="upi"
-            checked={paymentMethod === "upi"}
-            onChange={(e) => setPaymentMethod(e.target.value)}
-            data-testid="upi-radio"
-          />
-          <span className="method-label">UPI</span>
-        </label>
-        <label className="method-option" data-testid="card-option">
-          <input
-            type="radio"
-            name="method"
-            value="card"
-            checked={paymentMethod === "card"}
-            onChange={(e) => setPaymentMethod(e.target.value)}
-            data-testid="card-radio"
-          />
-          <span className="method-label">Credit/Debit Card</span>
-        </label>
+      <div className="space-y-6">
+        <div>
+          <label className="block text-sm font-semibold text-gray-700 mb-4">Select Payment Method</label>
+          <div className="space-y-3">
+            {["upi", "card", "net_banking"].map((method) => (
+              <div key={method} className="flex items-center">
+                <input
+                  type="radio"
+                  id={method}
+                  name="paymentMethod"
+                  value={method}
+                  checked={paymentMethod === method}
+                  onChange={(e) => setPaymentMethod(e.target.value)}
+                  data-testid={`payment-method-${method}`}
+                  className="w-4 h-4 text-indigo-600 cursor-pointer"
+                />
+                <label htmlFor={method} className="ml-3 text-sm font-medium text-gray-700 cursor-pointer">
+                  {method === "upi" && "UPI"}
+                  {method === "card" && "Credit/Debit Card"}
+                  {method === "net_banking" && "Net Banking"}
+                </label>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {paymentMethod === "upi" && (
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-2" htmlFor="upi_id">
+              UPI ID
+            </label>
+            <input
+              type="text"
+              id="upi_id"
+              name="upi_id"
+              value={formData.upi_id}
+              onChange={handleChange}
+              placeholder="user@upi"
+              required
+              data-testid="upi-input"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+            />
+          </div>
+        )}
+
+        {paymentMethod === "card" && (
+          <>
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-2" htmlFor="card_number">
+                Card Number
+              </label>
+              <input
+                type="text"
+                id="card_number"
+                name="card_number"
+                value={formData.card_number}
+                onChange={handleChange}
+                placeholder="1234 5678 9012 3456"
+                required
+                data-testid="card-number-input"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2" htmlFor="card_expiry">
+                  Expiry Date
+                </label>
+                <input
+                  type="text"
+                  id="card_expiry"
+                  name="card_expiry"
+                  value={formData.card_expiry}
+                  onChange={handleChange}
+                  placeholder="MM/YY"
+                  required
+                  data-testid="card-expiry-input"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2" htmlFor="card_cvv">
+                  CVV
+                </label>
+                <input
+                  type="text"
+                  id="card_cvv"
+                  name="card_cvv"
+                  value={formData.card_cvv}
+                  onChange={handleChange}
+                  placeholder="123"
+                  required
+                  data-testid="card-cvv-input"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                />
+              </div>
+            </div>
+          </>
+        )}
+
+        <button
+          type="submit"
+          disabled={loading}
+          data-testid="pay-button"
+          className="w-full bg-gradient-to-r from-green-500 to-emerald-600 text-white font-semibold py-3 rounded-lg hover:shadow-lg transform hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {loading ? "Processing..." : `Pay ?${order.amount}`}
+        </button>
       </div>
-
-      {paymentMethod === "upi" ? (
-        <div className="form-group" data-testid="upi-form">
-          <label htmlFor="vpa" data-testid="vpa-label">
-            UPI ID
-          </label>
-          <input
-            id="vpa"
-            type="text"
-            name="vpa"
-            value={formData.vpa}
-            onChange={handleChange}
-            placeholder="e.g., user@upi"
-            required
-            data-testid="vpa-input"
-          />
-        </div>
-      ) : (
-        <div className="card-form" data-testid="card-form">
-          <div className="form-group">
-            <label htmlFor="cardNumber" data-testid="card-number-label">
-              Card Number
-            </label>
-            <input
-              id="cardNumber"
-              type="text"
-              name="cardNumber"
-              value={formData.cardNumber}
-              onChange={handleChange}
-              placeholder="1234 5678 9012 3456"
-              required
-              maxLength="19"
-              data-testid="card-number-input"
-            />
-          </div>
-
-          <div className="form-row">
-            <div className="form-group">
-              <label htmlFor="expiryMonth" data-testid="expiry-month-label">
-                Month
-              </label>
-              <input
-                id="expiryMonth"
-                type="text"
-                name="expiryMonth"
-                value={formData.expiryMonth}
-                onChange={handleChange}
-                placeholder="MM"
-                maxLength="2"
-                required
-                data-testid="expiry-month-input"
-              />
-            </div>
-            <div className="form-group">
-              <label htmlFor="expiryYear" data-testid="expiry-year-label">
-                Year
-              </label>
-              <input
-                id="expiryYear"
-                type="text"
-                name="expiryYear"
-                value={formData.expiryYear}
-                onChange={handleChange}
-                placeholder="YY"
-                maxLength="2"
-                required
-                data-testid="expiry-year-input"
-              />
-            </div>
-            <div className="form-group">
-              <label htmlFor="cvv" data-testid="cvv-label">
-                CVV
-              </label>
-              <input
-                id="cvv"
-                type="text"
-                name="cvv"
-                value={formData.cvv}
-                onChange={handleChange}
-                placeholder="123"
-                maxLength="4"
-                required
-                data-testid="cvv-input"
-              />
-            </div>
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="holderName" data-testid="holder-name-label">
-              Cardholder Name
-            </label>
-            <input
-              id="holderName"
-              type="text"
-              name="holderName"
-              value={formData.holderName}
-              onChange={handleChange}
-              placeholder="John Doe"
-              required
-              data-testid="holder-name-input"
-            />
-          </div>
-        </div>
-      )}
-
-      {error && (
-        <div className="error-message" data-testid="payment-error">
-          {error}
-        </div>
-      )}
-
-      <button
-        type="submit"
-        disabled={loading}
-        className="pay-btn"
-        data-testid="pay-button"
-      >
-        {loading ? "Processing..." : `Pay ₹${(order?.amount / 100).toFixed(2)}`}
-      </button>
-
-      <p className="disclaimer" data-testid="disclaimer">
-        Your payment information is secure and encrypted.
-      </p>
     </form>
   );
 }

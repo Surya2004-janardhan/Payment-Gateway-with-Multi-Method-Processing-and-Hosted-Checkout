@@ -1,161 +1,100 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import Sidebar from "../components/Sidebar";
-import "./TransactionsPage.css";
 
 function TransactionsPage({ merchant, onLogout }) {
+  const navigate = useNavigate();
   const [transactions, setTransactions] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [filter, setFilter] = useState("all");
+  const [filters, setFilters] = useState({ status: "all", dateRange: "all" });
 
-  useEffect(() => {
-    // Simulate loading transactions
-    setLoading(true);
-    setTimeout(() => {
-      setTransactions([
-        {
-          id: "pay_abc123def456",
-          order_id: "order_xyz789",
-          amount: 50000,
-          currency: "INR",
-          method: "upi",
-          status: "captured",
-          created_at: new Date(
-            Date.now() - 2 * 24 * 60 * 60 * 1000
-          ).toISOString(),
-        },
-        {
-          id: "pay_ghi789jkl012",
-          order_id: "order_mno345",
-          amount: 75000,
-          currency: "INR",
-          method: "card",
-          status: "captured",
-          created_at: new Date(
-            Date.now() - 1 * 24 * 60 * 60 * 1000
-          ).toISOString(),
-        },
-        {
-          id: "pay_pqr456stu789",
-          order_id: "order_vwx012",
-          amount: 25000,
-          currency: "INR",
-          method: "upi",
-          status: "processing",
-          created_at: new Date().toISOString(),
-        },
-      ]);
-      setLoading(false);
-    }, 500);
-  }, []);
+  const mockTransactions = [
+    {
+      id: "txn_001",
+      orderId: "order_001",
+      amount: 5000,
+      currency: "INR",
+      status: "captured",
+      method: "card",
+      createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
+    },
+  ];
 
-  const filteredTransactions =
-    filter === "all"
-      ? transactions
-      : transactions.filter((t) => t.status === filter);
+  const handleFilterChange = (key, value) => {
+    setFilters({ ...filters, [key]: value });
+  };
+
+  const filteredTransactions = mockTransactions.filter((txn) => {
+    if (filters.status !== "all" && txn.status !== filters.status) return false;
+    return true;
+  });
 
   return (
-    <div className="transactions-container">
-      <Sidebar
-        merchant={merchant}
-        onLogout={onLogout}
-        currentPage="transactions"
-      />
+    <div className="flex min-h-screen bg-gray-50">
+      <Sidebar merchant={merchant} onLogout={onLogout} currentPage="transactions" />
 
-      <div className="main-content">
-        <header className="page-header">
-          <h1 data-testid="transactions-title">Transactions</h1>
-        </header>
+      <div className="flex-1 overflow-auto">
+        <div className="p-8">
+          <h1 data-testid="transactions-title" className="text-4xl font-bold text-gray-900 mb-8">Transactions</h1>
 
-        <div className="filters">
-          <button
-            className={`filter-btn ${filter === "all" ? "active" : ""}`}
-            onClick={() => setFilter("all")}
-            data-testid="filter-all"
-          >
-            All
-          </button>
-          <button
-            className={`filter-btn ${filter === "captured" ? "active" : ""}`}
-            onClick={() => setFilter("captured")}
-            data-testid="filter-captured"
-          >
-            Captured
-          </button>
-          <button
-            className={`filter-btn ${filter === "processing" ? "active" : ""}`}
-            onClick={() => setFilter("processing")}
-            data-testid="filter-processing"
-          >
-            Processing
-          </button>
-          <button
-            className={`filter-btn ${filter === "failed" ? "active" : ""}`}
-            onClick={() => setFilter("failed")}
-            data-testid="filter-failed"
-          >
-            Failed
-          </button>
-        </div>
+          <div className="bg-white rounded-lg shadow p-6 mb-8">
+            <div className="flex gap-2 mb-6 flex-wrap">
+              {["all", "captured", "failed", "pending"].map((status) => (
+                <button
+                  key={status}
+                  onClick={() => handleFilterChange("status", status)}
+                  className={`px-4 py-2 rounded-lg font-semibold transition-all ${
+                    filters.status === status
+                      ? "bg-indigo-600 text-white shadow-lg"
+                      : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                  }`}
+                  data-testid={`filter-${status}`}
+                >
+                  {status.charAt(0).toUpperCase() + status.slice(1)}
+                </button>
+              ))}
+            </div>
 
-        <div className="card transactions-table-container">
-          {loading ? (
-            <p className="loading" data-testid="loading-message">
-              Loading transactions...
-            </p>
-          ) : filteredTransactions.length === 0 ? (
-            <p className="empty-state" data-testid="no-transactions-message">
-              No transactions found.
-            </p>
-          ) : (
-            <table
-              className="transactions-table"
-              data-testid="transactions-table"
-            >
-              <thead>
-                <tr>
-                  <th data-testid="table-header-payment-id">Payment ID</th>
-                  <th data-testid="table-header-order-id">Order ID</th>
-                  <th data-testid="table-header-amount">Amount</th>
-                  <th data-testid="table-header-method">Method</th>
-                  <th data-testid="table-header-status">Status</th>
-                  <th data-testid="table-header-date">Date</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredTransactions.map((transaction) => (
-                  <tr
-                    key={transaction.id}
-                    data-testid={`transaction-row-${transaction.id}`}
-                  >
-                    <td data-testid={`payment-id-${transaction.id}`}>
-                      <code>{transaction.id}</code>
-                    </td>
-                    <td data-testid={`order-id-${transaction.id}`}>
-                      <code>{transaction.order_id}</code>
-                    </td>
-                    <td data-testid={`amount-${transaction.id}`}>
-                      ₹{transaction.amount.toLocaleString()}
-                    </td>
-                    <td data-testid={`method-${transaction.id}`}>
-                      <span className="method-badge">
-                        {transaction.method.toUpperCase()}
-                      </span>
-                    </td>
-                    <td data-testid={`status-${transaction.id}`}>
-                      <span
-                        className={`status-badge status-${transaction.status}`}
-                      >
-                        {transaction.status}
-                      </span>
-                    </td>
-                    <td data-testid={`date-${transaction.id}`}>
-                      {new Date(transaction.created_at).toLocaleDateString()}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
+            {filteredTransactions.length === 0 ? (
+              <p className="text-center py-8 text-gray-500" data-testid="no-transactions-message">No transactions found</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full" data-testid="transactions-table">
+                  <thead className="bg-gray-50 border-b border-gray-200">
+                    <tr>
+                      <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider" data-testid="table-header-txn-id">Transaction ID</th>
+                      <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider" data-testid="table-header-order-id">Order ID</th>
+                      <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider" data-testid="table-header-amount">Amount</th>
+                      <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider" data-testid="table-header-status">Status</th>
+                      <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider" data-testid="table-header-method">Method</th>
+                      <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider" data-testid="table-header-date">Date</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-200">
+                    {filteredTransactions.map((txn) => (
+                      <tr key={txn.id} className="hover:bg-gray-50" data-testid={`transaction-row-${txn.id}`}>
+                        <td className="px-6 py-4 text-sm text-gray-900" data-testid={`txn-id-${txn.id}`}>{txn.id}</td>
+                        <td className="px-6 py-4 text-sm text-gray-900" data-testid={`txn-order-id-${txn.id}`}>{txn.orderId}</td>
+                        <td className="px-6 py-4 text-sm text-gray-900" data-testid={`txn-amount-${txn.id}`}>?{txn.amount}</td>
+                        <td className="px-6 py-4 text-sm" data-testid={`txn-status-${txn.id}`}>
+                          <span className={`inline-block px-3 py-1 rounded-full text-xs font-semibold ${
+                            txn.status === "captured" ? "bg-green-100 text-green-800" :
+                            txn.status === "pending" ? "bg-yellow-100 text-yellow-800" :
+                            "bg-red-100 text-red-800"
+                          }`}>
+                            {txn.status}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 text-sm text-gray-900" data-testid={`txn-method-${txn.id}`}>{txn.method}</td>
+                        <td className="px-6 py-4 text-sm text-gray-900" data-testid={`txn-date-${txn.id}`}>
+                          {txn.createdAt.toLocaleDateString()}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>

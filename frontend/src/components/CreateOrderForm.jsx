@@ -1,153 +1,172 @@
 import React, { useState } from "react";
 import axios from "axios";
-import "./CreateOrderForm.css";
 
 function CreateOrderForm({ merchant, onOrderCreated }) {
   const [formData, setFormData] = useState({
     amount: "",
     currency: "INR",
-    receipt: "",
-    notes: "",
+    description: "",
+    customer_name: "",
+    customer_email: "",
+    customer_contact: "",
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
+    setFormData({ ...formData, [name]: value });
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError("");
     setLoading(true);
+    setError("");
 
     try {
-      const payload = {
-        amount: parseInt(formData.amount, 10),
-        currency: formData.currency,
-        receipt: formData.receipt || undefined,
-        notes: formData.notes ? { description: formData.notes } : undefined,
-      };
+      const response = await axios.post("/api/v1/orders", {
+        ...formData,
+        merchant_id: merchant?.id,
+      });
 
-      const response = await axios.post(
-        "http://localhost:8000/api/v1/orders",
-        payload,
-        {
-          headers: {
-            "x-api-key": merchant.api_key,
-            "x-api-secret": merchant.api_secret,
-          },
-        }
-      );
-
-      const newOrder = response.data;
-      onOrderCreated(newOrder);
+      onOrderCreated(response.data);
       setFormData({
         amount: "",
         currency: "INR",
-        receipt: "",
-        notes: "",
+        description: "",
+        customer_name: "",
+        customer_email: "",
+        customer_contact: "",
       });
     } catch (err) {
-      setError(
-        err.response?.data?.error?.description || "Failed to create order"
-      );
-      console.error("Order creation error:", err);
+      setError(err.response?.data?.message || "Failed to create order");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <form
-      className="create-order-form"
-      onSubmit={handleSubmit}
-      data-testid="create-order-form"
-    >
-      <div className="form-row">
-        <div className="form-group">
-          <label htmlFor="amount" data-testid="amount-label">
-            Amount (in Paise)
-          </label>
-          <input
-            id="amount"
-            type="number"
-            name="amount"
-            value={formData.amount}
-            onChange={handleChange}
-            placeholder="e.g., 50000 (for ₹500)"
-            required
-            data-testid="amount-input"
-          />
-        </div>
-
-        <div className="form-group">
-          <label htmlFor="currency" data-testid="currency-label">
-            Currency
-          </label>
-          <select
-            id="currency"
-            name="currency"
-            value={formData.currency}
-            onChange={handleChange}
-            data-testid="currency-select"
-          >
-            <option value="INR">INR</option>
-            <option value="USD">USD</option>
-          </select>
-        </div>
-      </div>
-
-      <div className="form-row">
-        <div className="form-group">
-          <label htmlFor="receipt" data-testid="receipt-label">
-            Receipt ID (Optional)
-          </label>
-          <input
-            id="receipt"
-            type="text"
-            name="receipt"
-            value={formData.receipt}
-            onChange={handleChange}
-            placeholder="e.g., receipt-001"
-            data-testid="receipt-input"
-          />
-        </div>
-
-        <div className="form-group">
-          <label htmlFor="notes" data-testid="notes-label">
-            Notes (Optional)
-          </label>
-          <input
-            id="notes"
-            type="text"
-            name="notes"
-            value={formData.notes}
-            onChange={handleChange}
-            placeholder="e.g., Order description"
-            data-testid="notes-input"
-          />
-        </div>
-      </div>
+    <form onSubmit={handleSubmit} data-testid="create-order-form" className="bg-white rounded-lg shadow p-8 mb-8">
+      <h2 className="text-2xl font-bold text-gray-900 mb-6">Create New Order</h2>
 
       {error && (
-        <div className="error-message" data-testid="create-order-error">
+        <div className="mb-6 p-4 bg-red-100 border border-red-400 text-red-700 rounded-lg" data-testid="error-message">
           {error}
         </div>
       )}
 
-      <button
-        type="submit"
-        disabled={loading}
-        className="submit-btn"
-        data-testid="create-order-submit"
-      >
-        {loading ? "Creating..." : "Create Order"}
-      </button>
+      <div className="space-y-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-2" htmlFor="amount">
+              Amount (INR) <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="number"
+              id="amount"
+              name="amount"
+              value={formData.amount}
+              onChange={handleChange}
+              placeholder="Enter amount"
+              required
+              data-testid="amount-input"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-2" htmlFor="currency">
+              Currency
+            </label>
+            <select
+              id="currency"
+              name="currency"
+              value={formData.currency}
+              onChange={handleChange}
+              data-testid="currency-select"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+            >
+              <option value="INR">INR</option>
+              <option value="USD">USD</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-sm font-semibold text-gray-700 mb-2" htmlFor="description">
+            Description
+          </label>
+          <input
+            type="text"
+            id="description"
+            name="description"
+            value={formData.description}
+            onChange={handleChange}
+            placeholder="Enter order description"
+            data-testid="description-input"
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+          />
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-2" htmlFor="customer_name">
+              Customer Name
+            </label>
+            <input
+              type="text"
+              id="customer_name"
+              name="customer_name"
+              value={formData.customer_name}
+              onChange={handleChange}
+              placeholder="Enter name"
+              data-testid="customer-name-input"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-2" htmlFor="customer_email">
+              Email
+            </label>
+            <input
+              type="email"
+              id="customer_email"
+              name="customer_email"
+              value={formData.customer_email}
+              onChange={handleChange}
+              placeholder="Enter email"
+              data-testid="customer-email-input"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-2" htmlFor="customer_contact">
+              Contact
+            </label>
+            <input
+              type="tel"
+              id="customer_contact"
+              name="customer_contact"
+              value={formData.customer_contact}
+              onChange={handleChange}
+              placeholder="Enter contact"
+              data-testid="customer-contact-input"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+            />
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          disabled={loading}
+          data-testid="submit-button"
+          className="w-full bg-gradient-to-r from-indigo-500 to-purple-600 text-white font-semibold py-3 rounded-lg hover:shadow-lg transform hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {loading ? "Creating..." : "Create Order"}
+        </button>
+      </div>
     </form>
   );
 }
