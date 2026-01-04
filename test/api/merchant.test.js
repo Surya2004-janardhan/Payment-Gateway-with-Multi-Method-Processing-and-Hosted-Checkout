@@ -25,15 +25,21 @@ async function runAllTests() {
     {
       name: "✓ Get merchant with valid API key",
       fn: async () => {
-        const response = await client.get("/api/v1/test/merchant", { headers: authHeaders });
+        const response = await client.get("/api/v1/test/merchant", {
+          headers: authHeaders,
+        });
         return response.status === 200 && response.data.id;
       },
     },
     {
       name: "✓ Merchant response has required fields",
       fn: async () => {
-        const response = await client.get("/api/v1/test/merchant", { headers: authHeaders });
-        return response.status === 200 && response.data.id && response.data.email;
+        const response = await client.get("/api/v1/test/merchant", {
+          headers: authHeaders,
+        });
+        return (
+          response.status === 200 && response.data.id && response.data.email
+        );
       },
     },
     {
@@ -69,7 +75,9 @@ async function runAllTests() {
       fn: async () => {
         let rateLimited = false;
         for (let i = 0; i < 10; i++) {
-          const response = await client.get("/api/v1/test/merchant", { headers: authHeaders });
+          const response = await client.get("/api/v1/test/merchant", {
+            headers: authHeaders,
+          });
           if (response.status === 429) {
             rateLimited = true;
             break;
