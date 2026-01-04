@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import axios from "axios";
+import { ordersApi } from "../services/api";
 
 function CreateOrderForm({ merchant, onOrderCreated }) {
   const [formData, setFormData] = useState({
@@ -24,22 +24,27 @@ function CreateOrderForm({ merchant, onOrderCreated }) {
     setError("");
 
     try {
-      const response = await axios.post("/api/v1/orders", {
+      const orderPayload = {
         ...formData,
+        amount: parseInt(formData.amount),
         merchant_id: merchant?.id,
-      });
+      };
 
-      onOrderCreated(response.data);
-      setFormData({
-        amount: "",
-        currency: "INR",
-        description: "",
-        customer_name: "",
-        customer_email: "",
-        customer_contact: "",
-      });
+      const response = await ordersApi.createOrder(orderPayload);
+
+      if (response) {
+        onOrderCreated(response);
+        setFormData({
+          amount: "",
+          currency: "INR",
+          description: "",
+          customer_name: "",
+          customer_email: "",
+          customer_contact: "",
+        });
+      }
     } catch (err) {
-      setError(err.response?.data?.message || "Failed to create order");
+      setError(err.response?.data?.message || "Failed to create order. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -69,8 +74,9 @@ function CreateOrderForm({ merchant, onOrderCreated }) {
               onChange={handleChange}
               placeholder="Enter amount"
               required
+              disabled={loading}
               data-testid="amount-input"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
             />
           </div>
 
@@ -83,8 +89,9 @@ function CreateOrderForm({ merchant, onOrderCreated }) {
               name="currency"
               value={formData.currency}
               onChange={handleChange}
+              disabled={loading}
               data-testid="currency-select"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
             >
               <option value="INR">INR</option>
               <option value="USD">USD</option>
@@ -103,8 +110,9 @@ function CreateOrderForm({ merchant, onOrderCreated }) {
             value={formData.description}
             onChange={handleChange}
             placeholder="Enter order description"
+            disabled={loading}
             data-testid="description-input"
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
           />
         </div>
 
@@ -120,8 +128,9 @@ function CreateOrderForm({ merchant, onOrderCreated }) {
               value={formData.customer_name}
               onChange={handleChange}
               placeholder="Enter name"
+              disabled={loading}
               data-testid="customer-name-input"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
             />
           </div>
 
@@ -136,8 +145,9 @@ function CreateOrderForm({ merchant, onOrderCreated }) {
               value={formData.customer_email}
               onChange={handleChange}
               placeholder="Enter email"
+              disabled={loading}
               data-testid="customer-email-input"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
             />
           </div>
 
@@ -152,8 +162,9 @@ function CreateOrderForm({ merchant, onOrderCreated }) {
               value={formData.customer_contact}
               onChange={handleChange}
               placeholder="Enter contact"
+              disabled={loading}
               data-testid="customer-contact-input"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
             />
           </div>
         </div>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import axios from "axios";
+import { ordersApi } from "../services/api";
 import OrderSummary from "../components/OrderSummary";
 import PaymentForm from "../components/PaymentForm";
 
@@ -13,32 +13,36 @@ function CheckoutPage() {
   useEffect(() => {
     const fetchOrder = async () => {
       try {
-        const response = await axios.get(`/api/v1/orders/\${orderId}`);
-        setOrder(response.data);
+        if (!orderId) {
+          setError("Order ID is required");
+          setLoading(false);
+          return;
+        }
+
+        const response = await ordersApi.getOrderPublic(orderId);
+        setOrder(response);
       } catch (err) {
-        setError("Failed to load order details");
+        setError(err.response?.data?.message || "Failed to load order details");
       } finally {
         setLoading(false);
       }
     };
 
-    if (orderId) {
-      fetchOrder();
-    }
+    fetchOrder();
   }, [orderId]);
 
   if (loading) {
     return (
-      <div data-testid="loading-message" className="flex justify-center items-center min-h-screen">
-        <div className="text-lg text-gray-600">Loading...</div>
+      <div data-testid="loading-message" className="flex justify-center items-center min-h-screen bg-gray-50">
+        <div className="text-lg text-gray-600">Loading order...</div>
       </div>
     );
   }
 
-  if (error) {
+  if (error || !order) {
     return (
-      <div data-testid="error-message" className="flex justify-center items-center min-h-screen">
-        <div className="text-lg text-red-600">{error}</div>
+      <div data-testid="error-message" className="flex justify-center items-center min-h-screen bg-gray-50">
+        <div className="text-lg text-red-600 bg-white p-8 rounded-lg shadow">{error || "Order not found"}</div>
       </div>
     );
   }
@@ -49,12 +53,8 @@ function CheckoutPage() {
         <h1 data-testid="checkout-title" className="text-4xl font-bold text-gray-900 mb-8">Checkout</h1>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          {order && (
-            <>
-              <OrderSummary order={order} />
-              <PaymentForm order={order} />
-            </>
-          )}
+          <OrderSummary order={order} />
+          <PaymentForm order={order} />
         </div>
       </div>
     </div>

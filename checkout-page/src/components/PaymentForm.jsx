@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import axios from "axios";
+import { paymentsApi } from "../services/api";
 import PaymentStatusPage from "../pages/PaymentStatusPage";
 
 function PaymentForm({ order }) {
@@ -23,14 +23,21 @@ function PaymentForm({ order }) {
     setLoading(true);
 
     try {
-      const response = await axios.post(`/api/v1/orders/\${order.id}/payment`, {
+      const paymentPayload = {
+        order_id: order.id,
         method: paymentMethod,
+        amount: order.amount,
+        currency: order.currency,
         ...formData,
-      });
+      };
 
-      setPaymentStatus(response.data);
+      const response = await paymentsApi.createPaymentPublic(paymentPayload);
+      setPaymentStatus(response);
     } catch (error) {
-      setPaymentStatus({ status: "failed", message: error.response?.data?.message || "Payment failed" });
+      setPaymentStatus({
+        status: "failed",
+        message: error.response?.data?.message || "Payment failed. Please try again.",
+      });
     } finally {
       setLoading(false);
     }
@@ -57,8 +64,9 @@ function PaymentForm({ order }) {
                   value={method}
                   checked={paymentMethod === method}
                   onChange={(e) => setPaymentMethod(e.target.value)}
+                  disabled={loading}
                   data-testid={`payment-method-${method}`}
-                  className="w-4 h-4 text-indigo-600 cursor-pointer"
+                  className="w-4 h-4 text-indigo-600 cursor-pointer disabled:cursor-not-allowed"
                 />
                 <label htmlFor={method} className="ml-3 text-sm font-medium text-gray-700 cursor-pointer">
                   {method === "upi" && "UPI"}
@@ -83,8 +91,9 @@ function PaymentForm({ order }) {
               onChange={handleChange}
               placeholder="user@upi"
               required
+              disabled={loading}
               data-testid="upi-input"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
             />
           </div>
         )}
@@ -103,8 +112,9 @@ function PaymentForm({ order }) {
                 onChange={handleChange}
                 placeholder="1234 5678 9012 3456"
                 required
+                disabled={loading}
                 data-testid="card-number-input"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
               />
             </div>
 
@@ -121,8 +131,9 @@ function PaymentForm({ order }) {
                   onChange={handleChange}
                   placeholder="MM/YY"
                   required
+                  disabled={loading}
                   data-testid="card-expiry-input"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
                 />
               </div>
               <div>
@@ -137,8 +148,9 @@ function PaymentForm({ order }) {
                   onChange={handleChange}
                   placeholder="123"
                   required
+                  disabled={loading}
                   data-testid="card-cvv-input"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
                 />
               </div>
             </div>
