@@ -1,0 +1,27 @@
+{
+  "name": "payment-gateway-tests",
+  "version": "1.0.0",
+  "description": "Test suite for Payment Gateway Project",
+  "main": "run-all-tests.js",
+  "scripts": {
+    "test": "node run-all-tests.js",
+    "test:api": "node api/merchant.test.js && node api/orders.test.js && node api/payments.test.js",
+    "test:frontend": "node frontend/login.test.js && node frontend/orders.test.js && node frontend/payments.test.js",
+    "test:api:merchant": "node api/merchant.test.js",
+    "test:api:orders": "node api/orders.test.js",
+    "test:api:payments": "node api/payments.test.js",
+    "test:frontend:login": "node frontend/login.test.js",
+    "test:frontend:orders": "node frontend/orders.test.js",
+    "test:frontend:payments": "node frontend/payments.test.js"
+  },
+  "dependencies": {
+    "axios": "^1.6.2",
+    "axios-mock-adapter": "^1.21.5"
+  },
+  "devDependencies": {},
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "author": "",
+  "license": "ISC"
+}
