@@ -1,0 +1,86 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: gpp_postgres
+    environment:
+      POSTGRES_USER: gpp_user
+      POSTGRES_PASSWORD: gpp_password_123
+      POSTGRES_DB: gpp_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gpp_user -d gpp_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - gpp_network
+
+  # Backend API Server
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: gpp_backend
+    environment:
+      DATABASE_URL: postgresql://gpp_user:gpp_password_123@postgres:5432/gpp_db
+      PORT: 8000
+      NODE_ENV: production
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./backend/src:/app/src
+      - ./backend/prisma:/app/prisma
+    networks:
+      - gpp_network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Frontend Dashboard
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: gpp_frontend
+    ports:
+      - "3000:3000"
+    environment:
+      REACT_APP_API_URL: http://backend:8000
+    depends_on:
+      - backend
+    networks:
+      - gpp_network
+
+  # Checkout Page
+  checkout:
+    build:
+      context: ./checkout-page
+      dockerfile: Dockerfile
+    container_name: gpp_checkout
+    ports:
+      - "3001:3001"
+    environment:
+      REACT_APP_API_URL: http://backend:8000
+    depends_on:
+      - backend
+    networks:
+      - gpp_network
+
+volumes:
+  postgres_data:
+
+networks:
+  gpp_network:
+    driver: bridge

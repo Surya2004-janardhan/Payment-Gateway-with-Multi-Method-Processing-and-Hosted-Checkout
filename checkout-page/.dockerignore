@@ -1,0 +1,10 @@
+# Docker ignore file for checkout-page
+node_modules/
+npm-debug.log
+.env
+.DS_Store
+build/
+coverage/
+*.log
+.git
+.gitignore
