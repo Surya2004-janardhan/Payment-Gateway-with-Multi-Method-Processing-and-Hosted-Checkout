@@ -1,11 +1,11 @@
-import { getPrisma } from '../config/database.js';
-import { generatePaymentId } from '../utils/idGenerator.js';
+import { getPrisma } from "../config/database.js";
+import { generatePaymentId } from "../utils/idGenerator.js";
 import {
   validateVPA,
   validateCardNumber,
   validateCardExpiry,
   detectCardNetwork,
-} from '../utils/validators.js';
+} from "../utils/validators.js";
 
 export class PaymentService {
   async createPayment(merchant, dto) {
@@ -20,21 +20,23 @@ export class PaymentService {
     });
 
     if (!order) {
-      throw new Error('NOT_FOUND_ERROR: Order not found or does not belong to this merchant');
+      throw new Error(
+        "NOT_FOUND_ERROR: Order not found or does not belong to this merchant"
+      );
     }
 
     // Validate payment method
-    if (dto.method === 'upi') {
+    if (dto.method === "upi") {
       if (!validateVPA(dto.vpa)) {
-        throw new Error('INVALID_VPA: VPA format invalid');
+        throw new Error("INVALID_VPA: VPA format invalid");
       }
-    } else if (dto.method === 'card') {
+    } else if (dto.method === "card") {
       if (!validateCardNumber(dto.card.number)) {
-        throw new Error('INVALID_CARD: Card validation failed');
+        throw new Error("INVALID_CARD: Card validation failed");
       }
 
       if (!validateCardExpiry(dto.card.expiry_month, dto.card.expiry_year)) {
-        throw new Error('EXPIRED_CARD: Card expiry date invalid');
+        throw new Error("EXPIRED_CARD: Card expiry date invalid");
       }
     }
 
@@ -47,10 +49,11 @@ export class PaymentService {
         amount: order.amount,
         currency: order.currency,
         method: dto.method,
-        status: 'processing',
-        vpa: dto.method === 'upi' ? dto.vpa : null,
-        card_network: dto.method === 'card' ? detectCardNetwork(dto.card.number) : null,
-        card_last4: dto.method === 'card' ? dto.card.number.slice(-4) : null,
+        status: "processing",
+        vpa: dto.method === "upi" ? dto.vpa : null,
+        card_network:
+          dto.method === "card" ? detectCardNetwork(dto.card.number) : null,
+        card_last4: dto.method === "card" ? dto.card.number.slice(-4) : null,
       },
     });
 
@@ -81,15 +84,15 @@ export class PaymentService {
 
   async processPayment(paymentId, method) {
     const prisma = getPrisma();
-    
+
     // Simulate payment processing delay
     await new Promise((resolve) => setTimeout(resolve, 1000));
 
     // Simulate success/failure (90% success rate)
     const isSuccess = Math.random() < 0.9;
 
-    const status = isSuccess ? 'captured' : 'failed';
-    
+    const status = isSuccess ? "captured" : "failed";
+
     await prisma.payment.update({
       where: { id: paymentId },
       data: { status },

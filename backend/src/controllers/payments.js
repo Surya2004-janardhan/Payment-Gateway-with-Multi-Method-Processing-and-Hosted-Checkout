@@ -1,5 +1,5 @@
-import { PaymentService } from '../services/PaymentService.js';
-import { getPrisma } from '../config/database.js';
+import { PaymentService } from "../services/PaymentService.js";
+import { getPrisma } from "../config/database.js";
 
 const paymentService = new PaymentService();
 
@@ -11,17 +11,17 @@ export async function createPayment(req, res) {
     if (!order_id) {
       res.status(400).json({
         error: {
-          code: 'BAD_REQUEST_ERROR',
-          description: 'order_id is required',
+          code: "BAD_REQUEST_ERROR",
+          description: "order_id is required",
         },
       });
       return;
     }
 
-    if (!method || !['upi', 'card'].includes(method)) {
+    if (!method || !["upi", "card"].includes(method)) {
       res.status(400).json({
         error: {
-          code: 'BAD_REQUEST_ERROR',
+          code: "BAD_REQUEST_ERROR",
           description: 'method must be either "upi" or "card"',
         },
       });
@@ -30,12 +30,12 @@ export async function createPayment(req, res) {
 
     let dto;
 
-    if (method === 'upi') {
+    if (method === "upi") {
       if (!vpa) {
         res.status(400).json({
           error: {
-            code: 'BAD_REQUEST_ERROR',
-            description: 'vpa is required for UPI payments',
+            code: "BAD_REQUEST_ERROR",
+            description: "vpa is required for UPI payments",
           },
         });
         return;
@@ -52,8 +52,9 @@ export async function createPayment(req, res) {
       ) {
         res.status(400).json({
           error: {
-            code: 'BAD_REQUEST_ERROR',
-            description: 'card object with all fields is required for card payments',
+            code: "BAD_REQUEST_ERROR",
+            description:
+              "card object with all fields is required for card payments",
           },
         });
         return;
@@ -63,7 +64,7 @@ export async function createPayment(req, res) {
 
     const payment = await paymentService.createPayment(merchant, dto);
 
-    if (method === 'upi') {
+    if (method === "upi") {
       res.status(201).json({
         id: payment.id,
         order_id: payment.order_id,
@@ -88,43 +89,43 @@ export async function createPayment(req, res) {
       });
     }
   } catch (error) {
-    console.error('Create payment error:', error);
+    console.error("Create payment error:", error);
 
-    if (error.message?.includes('NOT_FOUND_ERROR')) {
+    if (error.message?.includes("NOT_FOUND_ERROR")) {
       res.status(404).json({
         error: {
-          code: 'NOT_FOUND_ERROR',
-          description: 'Order not found or does not belong to this merchant',
+          code: "NOT_FOUND_ERROR",
+          description: "Order not found or does not belong to this merchant",
         },
       });
       return;
     }
 
-    if (error.message?.includes('INVALID_VPA')) {
+    if (error.message?.includes("INVALID_VPA")) {
       res.status(400).json({
         error: {
-          code: 'INVALID_VPA',
-          description: 'VPA format invalid',
+          code: "INVALID_VPA",
+          description: "VPA format invalid",
         },
       });
       return;
     }
 
-    if (error.message?.includes('INVALID_CARD')) {
+    if (error.message?.includes("INVALID_CARD")) {
       res.status(400).json({
         error: {
-          code: 'INVALID_CARD',
-          description: 'Card validation failed',
+          code: "INVALID_CARD",
+          description: "Card validation failed",
         },
       });
       return;
     }
 
-    if (error.message?.includes('EXPIRED_CARD')) {
+    if (error.message?.includes("EXPIRED_CARD")) {
       res.status(400).json({
         error: {
-          code: 'EXPIRED_CARD',
-          description: 'Card expiry date invalid',
+          code: "EXPIRED_CARD",
+          description: "Card expiry date invalid",
         },
       });
       return;
@@ -132,8 +133,8 @@ export async function createPayment(req, res) {
 
     res.status(500).json({
       error: {
-        code: 'INTERNAL_ERROR',
-        description: 'An unexpected error occurred',
+        code: "INTERNAL_ERROR",
+        description: "An unexpected error occurred",
       },
     });
   }
@@ -149,14 +150,14 @@ export async function getPayment(req, res) {
     if (!payment) {
       res.status(404).json({
         error: {
-          code: 'NOT_FOUND_ERROR',
-          description: 'Payment not found',
+          code: "NOT_FOUND_ERROR",
+          description: "Payment not found",
         },
       });
       return;
     }
 
-    if (payment.method === 'upi') {
+    if (payment.method === "upi") {
       res.status(200).json({
         id: payment.id,
         order_id: payment.order_id,
@@ -183,11 +184,11 @@ export async function getPayment(req, res) {
       });
     }
   } catch (error) {
-    console.error('Get payment error:', error);
+    console.error("Get payment error:", error);
     res.status(500).json({
       error: {
-        code: 'INTERNAL_ERROR',
-        description: 'An unexpected error occurred',
+        code: "INTERNAL_ERROR",
+        description: "An unexpected error occurred",
       },
     });
   }
@@ -201,8 +202,8 @@ export async function createPaymentPublic(req, res) {
     if (!order_id) {
       res.status(400).json({
         error: {
-          code: 'BAD_REQUEST_ERROR',
-          description: 'order_id is required',
+          code: "BAD_REQUEST_ERROR",
+          description: "order_id is required",
         },
       });
       return;
@@ -216,17 +217,17 @@ export async function createPaymentPublic(req, res) {
     if (!order) {
       res.status(404).json({
         error: {
-          code: 'NOT_FOUND_ERROR',
-          description: 'Order not found',
+          code: "NOT_FOUND_ERROR",
+          description: "Order not found",
         },
       });
       return;
     }
 
-    if (!method || !['upi', 'card'].includes(method)) {
+    if (!method || !["upi", "card"].includes(method)) {
       res.status(400).json({
         error: {
-          code: 'BAD_REQUEST_ERROR',
+          code: "BAD_REQUEST_ERROR",
           description: 'method must be either "upi" or "card"',
         },
       });
@@ -238,12 +239,12 @@ export async function createPaymentPublic(req, res) {
 
     let dto;
 
-    if (method === 'upi') {
+    if (method === "upi") {
       if (!vpa) {
         res.status(400).json({
           error: {
-            code: 'BAD_REQUEST_ERROR',
-            description: 'vpa is required for UPI payments',
+            code: "BAD_REQUEST_ERROR",
+            description: "vpa is required for UPI payments",
           },
         });
         return;
@@ -260,8 +261,9 @@ export async function createPaymentPublic(req, res) {
       ) {
         res.status(400).json({
           error: {
-            code: 'BAD_REQUEST_ERROR',
-            description: 'card object with all fields is required for card payments',
+            code: "BAD_REQUEST_ERROR",
+            description:
+              "card object with all fields is required for card payments",
           },
         });
         return;
@@ -271,7 +273,7 @@ export async function createPaymentPublic(req, res) {
 
     const payment = await paymentService.createPayment(tempMerchant, dto);
 
-    if (method === 'upi') {
+    if (method === "upi") {
       res.status(201).json({
         id: payment.id,
         order_id: payment.order_id,
@@ -296,43 +298,43 @@ export async function createPaymentPublic(req, res) {
       });
     }
   } catch (error) {
-    console.error('Create payment public error:', error);
+    console.error("Create payment public error:", error);
 
-    if (error.message?.includes('NOT_FOUND_ERROR')) {
+    if (error.message?.includes("NOT_FOUND_ERROR")) {
       res.status(404).json({
         error: {
-          code: 'NOT_FOUND_ERROR',
-          description: 'Order not found',
+          code: "NOT_FOUND_ERROR",
+          description: "Order not found",
         },
       });
       return;
     }
 
-    if (error.message?.includes('INVALID_VPA')) {
+    if (error.message?.includes("INVALID_VPA")) {
       res.status(400).json({
         error: {
-          code: 'INVALID_VPA',
-          description: 'VPA format invalid',
+          code: "INVALID_VPA",
+          description: "VPA format invalid",
         },
       });
       return;
     }
 
-    if (error.message?.includes('INVALID_CARD')) {
+    if (error.message?.includes("INVALID_CARD")) {
       res.status(400).json({
         error: {
-          code: 'INVALID_CARD',
-          description: 'Card validation failed',
+          code: "INVALID_CARD",
+          description: "Card validation failed",
         },
       });
       return;
     }
 
-    if (error.message?.includes('EXPIRED_CARD')) {
+    if (error.message?.includes("EXPIRED_CARD")) {
       res.status(400).json({
         error: {
-          code: 'EXPIRED_CARD',
-          description: 'Card expiry date invalid',
+          code: "EXPIRED_CARD",
+          description: "Card expiry date invalid",
         },
       });
       return;
@@ -340,8 +342,8 @@ export async function createPaymentPublic(req, res) {
 
     res.status(500).json({
       error: {
-        code: 'INTERNAL_ERROR',
-        description: 'An unexpected error occurred',
+        code: "INTERNAL_ERROR",
+        description: "An unexpected error occurred",
       },
     });
   }

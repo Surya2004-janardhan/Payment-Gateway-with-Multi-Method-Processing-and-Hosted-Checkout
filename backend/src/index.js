@@ -1,13 +1,17 @@
-import express from 'express';
-import cors from 'cors';
-import bodyParser from 'body-parser';
-import dotenv from 'dotenv';
-import { initializeDatabase } from './config/database.js';
-import { authenticateApiKey } from './middleware/auth.js';
-import { healthCheck } from './controllers/health.js';
-import { createOrder, getOrder, getOrderPublic } from './controllers/orders.js';
-import { createPayment, getPayment, createPaymentPublic } from './controllers/payments.js';
-import { getTestMerchant } from './controllers/test.js';
+import express from "express";
+import cors from "cors";
+import bodyParser from "body-parser";
+import dotenv from "dotenv";
+import { initializeDatabase } from "./config/database.js";
+import { authenticateApiKey } from "./middleware/auth.js";
+import { healthCheck } from "./controllers/health.js";
+import { createOrder, getOrder, getOrderPublic } from "./controllers/orders.js";
+import {
+  createPayment,
+  getPayment,
+  createPaymentPublic,
+} from "./controllers/payments.js";
+import { getTestMerchant } from "./controllers/test.js";
 
 dotenv.config();
 
@@ -21,32 +25,32 @@ app.use(bodyParser.urlencoded({ extended: true }));
 
 // Routes
 // Health check (no auth required)
-app.get('/health', healthCheck);
+app.get("/health", healthCheck);
 
 // Test endpoint (no auth required)
-app.get('/api/v1/test/merchant', getTestMerchant);
+app.get("/api/v1/test/merchant", getTestMerchant);
 
 // Order endpoints (auth required)
-app.post('/api/v1/orders', authenticateApiKey, createOrder);
-app.get('/api/v1/orders/:orderId', authenticateApiKey, getOrder);
+app.post("/api/v1/orders", authenticateApiKey, createOrder);
+app.get("/api/v1/orders/:orderId", authenticateApiKey, getOrder);
 
 // Order public endpoint (no auth required)
-app.get('/api/v1/orders/:orderId/public', getOrderPublic);
+app.get("/api/v1/orders/:orderId/public", getOrderPublic);
 
 // Payment endpoints (auth required)
-app.post('/api/v1/payments', authenticateApiKey, createPayment);
-app.get('/api/v1/payments/:paymentId', authenticateApiKey, getPayment);
+app.post("/api/v1/payments", authenticateApiKey, createPayment);
+app.get("/api/v1/payments/:paymentId", authenticateApiKey, getPayment);
 
 // Payment public endpoint (no auth required)
-app.post('/api/v1/payments/public', createPaymentPublic);
+app.post("/api/v1/payments/public", createPaymentPublic);
 
 // Error handling middleware
 app.use((err, req, res, next) => {
-  console.error('Unhandled error:', err);
+  console.error("Unhandled error:", err);
   res.status(500).json({
     error: {
-      code: 'INTERNAL_ERROR',
-      description: 'An unexpected error occurred',
+      code: "INTERNAL_ERROR",
+      description: "An unexpected error occurred",
     },
   });
 });
@@ -59,7 +63,7 @@ async function main() {
       console.log(`✓ Server running on port ${PORT}`);
     });
   } catch (error) {
-    console.error('Failed to start server:', error);
+    console.error("Failed to start server:", error);
     process.exit(1);
   }
 }

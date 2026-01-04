@@ -1,22 +1,22 @@
-import { getPrisma } from '../config/database.js';
+import { getPrisma } from "../config/database.js";
 
 export async function healthCheck(req, res) {
   try {
     // Check database connection
     const prisma = getPrisma();
     await prisma.$queryRaw`SELECT 1`;
-    const dbStatus = 'connected';
+    const dbStatus = "connected";
 
     res.status(200).json({
-      status: 'healthy',
+      status: "healthy",
       database: dbStatus,
       timestamp: new Date().toISOString(),
     });
   } catch (error) {
-    console.error('Health check error:', error);
+    console.error("Health check error:", error);
     res.status(200).json({
-      status: 'healthy',
-      database: 'disconnected',
+      status: "healthy",
+      database: "disconnected",
       timestamp: new Date().toISOString(),
     });
   }

@@ -1,15 +1,15 @@
-import { getPrisma } from '../config/database.js';
+import { getPrisma } from "../config/database.js";
 
 export async function authenticateApiKey(req, res, next) {
   try {
-    const apiKey = req.headers['x-api-key'];
-    const apiSecret = req.headers['x-api-secret'];
+    const apiKey = req.headers["x-api-key"];
+    const apiSecret = req.headers["x-api-secret"];
 
     if (!apiKey || !apiSecret) {
       res.status(401).json({
         error: {
-          code: 'AUTHENTICATION_ERROR',
-          description: 'Missing API credentials in headers',
+          code: "AUTHENTICATION_ERROR",
+          description: "Missing API credentials in headers",
         },
       });
       return;
@@ -23,8 +23,8 @@ export async function authenticateApiKey(req, res, next) {
     if (!merchant || merchant.api_secret !== apiSecret) {
       res.status(401).json({
         error: {
-          code: 'AUTHENTICATION_ERROR',
-          description: 'Invalid API credentials',
+          code: "AUTHENTICATION_ERROR",
+          description: "Invalid API credentials",
         },
       });
       return;
@@ -33,8 +33,8 @@ export async function authenticateApiKey(req, res, next) {
     if (!merchant.is_active) {
       res.status(401).json({
         error: {
-          code: 'AUTHENTICATION_ERROR',
-          description: 'Merchant account is inactive',
+          code: "AUTHENTICATION_ERROR",
+          description: "Merchant account is inactive",
         },
       });
       return;
@@ -43,11 +43,11 @@ export async function authenticateApiKey(req, res, next) {
     req.merchant = merchant;
     next();
   } catch (error) {
-    console.error('Authentication error:', error);
+    console.error("Authentication error:", error);
     res.status(500).json({
       error: {
-        code: 'INTERNAL_ERROR',
-        description: 'An unexpected error occurred',
+        code: "INTERNAL_ERROR",
+        description: "An unexpected error occurred",
       },
     });
   }

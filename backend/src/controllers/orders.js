@@ -1,5 +1,5 @@
-import { OrderService } from '../services/OrderService.js';
-import { getPrisma } from '../config/database.js';
+import { OrderService } from "../services/OrderService.js";
+import { getPrisma } from "../config/database.js";
 
 const orderService = new OrderService();
 
@@ -12,8 +12,8 @@ export async function createOrder(req, res) {
     if (amount === undefined || amount === null) {
       res.status(400).json({
         error: {
-          code: 'BAD_REQUEST_ERROR',
-          description: 'amount is required',
+          code: "BAD_REQUEST_ERROR",
+          description: "amount is required",
         },
       });
       return;
@@ -39,13 +39,13 @@ export async function createOrder(req, res) {
       created_at: order.created_at.toISOString(),
     });
   } catch (error) {
-    console.error('Create order error:', error);
+    console.error("Create order error:", error);
 
-    if (error.message?.includes('VALIDATION_ERROR')) {
-      const description = error.message.replace('VALIDATION_ERROR: ', '');
+    if (error.message?.includes("VALIDATION_ERROR")) {
+      const description = error.message.replace("VALIDATION_ERROR: ", "");
       res.status(400).json({
         error: {
-          code: 'BAD_REQUEST_ERROR',
+          code: "BAD_REQUEST_ERROR",
           description,
         },
       });
@@ -54,8 +54,8 @@ export async function createOrder(req, res) {
 
     res.status(500).json({
       error: {
-        code: 'INTERNAL_ERROR',
-        description: 'An unexpected error occurred',
+        code: "INTERNAL_ERROR",
+        description: "An unexpected error occurred",
       },
     });
   }
@@ -71,8 +71,8 @@ export async function getOrder(req, res) {
     if (!order) {
       res.status(404).json({
         error: {
-          code: 'NOT_FOUND_ERROR',
-          description: 'Order not found',
+          code: "NOT_FOUND_ERROR",
+          description: "Order not found",
         },
       });
       return;
@@ -90,11 +90,11 @@ export async function getOrder(req, res) {
       updated_at: order.updated_at.toISOString(),
     });
   } catch (error) {
-    console.error('Get order error:', error);
+    console.error("Get order error:", error);
     res.status(500).json({
       error: {
-        code: 'INTERNAL_ERROR',
-        description: 'An unexpected error occurred',
+        code: "INTERNAL_ERROR",
+        description: "An unexpected error occurred",
       },
     });
   }
@@ -112,8 +112,8 @@ export async function getOrderPublic(req, res) {
     if (!order) {
       res.status(404).json({
         error: {
-          code: 'NOT_FOUND_ERROR',
-          description: 'Order not found',
+          code: "NOT_FOUND_ERROR",
+          description: "Order not found",
         },
       });
       return;
@@ -127,11 +127,11 @@ export async function getOrderPublic(req, res) {
       created_at: order.created_at.toISOString(),
     });
   } catch (error) {
-    console.error('Get order public error:', error);
+    console.error("Get order public error:", error);
     res.status(500).json({
       error: {
-        code: 'INTERNAL_ERROR',
-        description: 'An unexpected error occurred',
+        code: "INTERNAL_ERROR",
+        description: "An unexpected error occurred",
       },
     });
   }

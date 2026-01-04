@@ -1,6 +1,6 @@
-import { getPrisma } from '../config/database.js';
-import { generateOrderId } from '../utils/idGenerator.js';
-import { validateAmount } from '../utils/validators.js';
+import { getPrisma } from "../config/database.js";
+import { generateOrderId } from "../utils/idGenerator.js";
+import { validateAmount } from "../utils/validators.js";
 
 export class OrderService {
   async createOrder(merchant, dto) {
@@ -8,7 +8,7 @@ export class OrderService {
 
     // Validate amount
     if (!validateAmount(dto.amount)) {
-      throw new Error('VALIDATION_ERROR: amount must be at least 100');
+      throw new Error("VALIDATION_ERROR: amount must be at least 100");
     }
 
     const order = await prisma.order.create({
@@ -16,10 +16,10 @@ export class OrderService {
         id: generateOrderId(),
         merchant_id: merchant.id,
         amount: dto.amount,
-        currency: dto.currency || 'INR',
+        currency: dto.currency || "INR",
         receipt: dto.receipt,
         notes: dto.notes,
-        status: 'created',
+        status: "created",
       },
     });
 
