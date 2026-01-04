@@ -2,6 +2,7 @@ import { Response } from 'express';
 import { AuthenticatedRequest } from '../middleware/auth';
 import { PaymentService, CreatePaymentDto } from '../services/PaymentService';
 import { Merchant } from '../models/Merchant';
+import { getDataSource } from '../config/database';
 
 const paymentService = new PaymentService();
 
@@ -208,6 +209,7 @@ export async function createPaymentPublic(req: AuthenticatedRequest, res: Respon
     }
 
     // Verify order exists
+    const paymentService = new PaymentService();
     const order = await paymentService.getPaymentById(order_id);
     if (!order) {
       res.status(404).json({
@@ -220,9 +222,10 @@ export async function createPaymentPublic(req: AuthenticatedRequest, res: Respon
     }
 
     // Get merchant for order
-    const merchantRepo = require('../config/database').AppDataSource.getRepository(Merchant);
+    const dataSource = getDataSource();
+    const merchantRepo = dataSource.getRepository(Merchant);
     const merchant = await merchantRepo.findOne({
-      where: { id: order.merchant_id },
+      where: { id: (order as any).merchant_id },
     });
 
     if (!merchant) {

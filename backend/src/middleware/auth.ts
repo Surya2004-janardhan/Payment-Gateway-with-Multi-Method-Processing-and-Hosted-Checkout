@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { AppDataSource } from '../config/database';
+import { getDataSource } from '../config/database';
 import { Merchant } from '../models/Merchant';
 
 export interface AuthenticatedRequest extends Request {
@@ -25,7 +25,8 @@ export async function authenticateApiKey(
       return;
     }
 
-    const merchantRepository = AppDataSource.getRepository(Merchant);
+    const dataSource = getDataSource();
+    const merchantRepository = dataSource.getRepository(Merchant);
     const merchant = await merchantRepository.findOne({
       where: {
         api_key: apiKey,

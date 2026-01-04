@@ -1,10 +1,11 @@
 import { Request, Response } from 'express';
-import { AppDataSource } from '../config/database';
+import { getDataSource } from '../config/database';
 import { Merchant } from '../models/Merchant';
 
 export async function getTestMerchant(req: Request, res: Response): Promise<void> {
   try {
-    const merchantRepository = AppDataSource.getRepository(Merchant);
+    const dataSource = getDataSource();
+    const merchantRepository = dataSource.getRepository(Merchant);
     const merchant = await merchantRepository.findOne({
       where: { id: '550e8400-e29b-41d4-a716-446655440000' },
     });

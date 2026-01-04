@@ -1,4 +1,4 @@
-import { AppDataSource } from '../config/database';
+import { getDataSource } from '../config/database';
 import { Order } from '../models/Order';
 import { Merchant } from '../models/Merchant';
 import { generateOrderId } from '../utils/idGenerator';
@@ -12,18 +12,19 @@ export interface CreateOrderDto {
 }
 
 export class OrderService {
-  private orderRepository = AppDataSource.getRepository(Order);
-
   async createOrder(
     merchant: Merchant,
     dto: CreateOrderDto
   ): Promise<Order> {
+    const dataSource = getDataSource();
+    const orderRepository = dataSource.getRepository(Order);
+
     // Validate amount
     if (!validateAmount(dto.amount)) {
       throw new Error('VALIDATION_ERROR: amount must be at least 100');
     }
 
-    const order = this.orderRepository.create({
+    const order = orderRepository.create({
       id: generateOrderId(),
       merchant_id: merchant.id,
       amount: dto.amount,
@@ -33,11 +34,14 @@ export class OrderService {
       status: 'created',
     });
 
-    return await this.orderRepository.save(order);
+    return await orderRepository.save(order);
   }
 
   async getOrder(orderId: string, merchantId: string): Promise<Order | null> {
-    const order = await this.orderRepository.findOne({
+    const dataSource = getDataSource();
+    const orderRepository = dataSource.getRepository(Order);
+
+    const order = await orderRepository.findOne({
       where: {
         id: orderId,
         merchant_id: merchantId,
@@ -48,7 +52,10 @@ export class OrderService {
   }
 
   async getOrderById(orderId: string): Promise<Order | null> {
-    return await this.orderRepository.findOne({
+    const dataSource = getDataSource();
+    const orderRepository = dataSource.getRepository(Order);
+
+    return await orderRepository.findOne({
       where: { id: orderId },
     });
   }

@@ -1,7 +1,6 @@
 import { Response } from 'express';
 import { AuthenticatedRequest } from '../middleware/auth';
 import { OrderService, CreateOrderDto } from '../services/OrderService';
-import { AppDataSource } from '../config/database';
 import { Merchant } from '../models/Merchant';
 
 const orderService = new OrderService();

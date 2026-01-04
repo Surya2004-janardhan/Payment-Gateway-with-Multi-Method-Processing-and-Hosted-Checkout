@@ -1,4 +1,4 @@
-import { AppDataSource } from '../config/database';
+import { getDataSource } from '../config/database';
 import { Payment } from '../models/Payment';
 import { Order } from '../models/Order';
 import { Merchant } from '../models/Merchant';
@@ -31,15 +31,16 @@ export interface CardPaymentDto {
 export type CreatePaymentDto = UPIPaymentDto | CardPaymentDto;
 
 export class PaymentService {
-  private paymentRepository = AppDataSource.getRepository(Payment);
-  private orderRepository = AppDataSource.getRepository(Order);
-
   async createPayment(
     merchant: Merchant,
     dto: CreatePaymentDto
   ): Promise<Payment> {
+    const dataSource = getDataSource();
+    const paymentRepository = dataSource.getRepository(Payment);
+    const orderRepository = dataSource.getRepository(Order);
+
     // Verify order exists and belongs to merchant
-    const order = await this.orderRepository.findOne({
+    const order = await orderRepository.findOne({
       where: {
         id: dto.order_id,
         merchant_id: merchant.id,
@@ -66,7 +67,7 @@ export class PaymentService {
     }
 
     // Create payment with processing status
-    const payment = this.paymentRepository.create({
+    const payment = paymentRepository.create({
       id: generatePaymentId(),
       order_id: dto.order_id,
       merchant_id: merchant.id,
@@ -79,7 +80,7 @@ export class PaymentService {
       card_last4: dto.method === 'card' ? dto.card.number.slice(-4) : undefined,
     });
 
-    const savedPayment = await this.paymentRepository.save(payment);
+    const savedPayment = await paymentRepository.save(payment);
 
     // Process payment asynchronously
     this.processPayment(savedPayment.id, dto.method).catch(console.error);
@@ -88,7 +89,10 @@ export class PaymentService {
   }
 
   async getPayment(paymentId: string, merchantId: string): Promise<Payment | null> {
-    return await this.paymentRepository.findOne({
+    const dataSource = getDataSource();
+    const paymentRepository = dataSource.getRepository(Payment);
+
+    return await paymentRepository.findOne({
       where: {
         id: paymentId,
         merchant_id: merchantId,
@@ -97,13 +101,19 @@ export class PaymentService {
   }
 
   async getPaymentById(paymentId: string): Promise<Payment | null> {
-    return await this.paymentRepository.findOne({
+    const dataSource = getDataSource();
+    const paymentRepository = dataSource.getRepository(Payment);
+
+    return await paymentRepository.findOne({
       where: { id: paymentId },
     });
   }
 
   private async processPayment(paymentId: string, method: string): Promise<void> {
     try {
+      const dataSource = getDataSource();
+      const paymentRepository = dataSource.getRepository(Payment);
+
       // Get test mode settings
       const testMode = process.env.TEST_MODE === 'true';
       const testPaymentSuccess = process.env.TEST_PAYMENT_SUCCESS !== 'false';
@@ -134,7 +144,7 @@ export class PaymentService {
       }
 
       // Update payment status
-      const payment = await this.paymentRepository.findOne({
+      const payment = await paymentRepository.findOne({
         where: { id: paymentId },
       });
 
@@ -149,7 +159,7 @@ export class PaymentService {
             : 'Card was declined by the payment processor';
         }
         payment.updated_at = new Date();
-        await this.paymentRepository.save(payment);
+        await paymentRepository.save(payment);
       }
     } catch (error) {
       console.error('Payment processing error:', error);

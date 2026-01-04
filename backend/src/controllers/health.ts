@@ -1,10 +1,11 @@
 import { Request, Response } from 'express';
-import { AppDataSource } from '../config/database';
+import { getDataSource } from '../config/database';
 
 export async function healthCheck(req: Request, res: Response): Promise<void> {
   try {
     // Check database connection
-    const isConnected = AppDataSource.isInitialized;
+    const dataSource = getDataSource();
+    const isConnected = dataSource && dataSource.isInitialized;
     const dbStatus = isConnected ? 'connected' : 'disconnected';
 
     res.status(200).json({
