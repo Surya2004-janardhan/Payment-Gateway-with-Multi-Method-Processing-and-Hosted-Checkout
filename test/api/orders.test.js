@@ -37,7 +37,9 @@ async function runAllTests() {
           },
           { headers: authHeaders }
         );
-        return response.status === 201 && response.data.id && response.data.status;
+        return (
+          response.status === 201 && response.data.id && response.data.status
+        );
       },
     },
     {
@@ -53,7 +55,12 @@ async function runAllTests() {
           },
           { headers: authHeaders }
         );
-        const hasAll = response.status === 201 && response.data.id && response.data.amount && response.data.currency && response.data.status;
+        const hasAll =
+          response.status === 201 &&
+          response.data.id &&
+          response.data.amount &&
+          response.data.currency &&
+          response.data.status;
         return hasAll;
       },
     },
@@ -383,7 +390,7 @@ async function runAllTests() {
         const response = await client.post(
           "/api/v1/orders",
           {
-            amount: 1000.50,
+            amount: 1000.5,
             currency: "INR",
             customer_name: "Test",
             customer_email: "test@test.com",

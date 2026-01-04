@@ -17,13 +17,17 @@ async function runAllTests() {
   let passed = 0;
   let failed = 0;
 
-  console.log("\n========== ORDERS PAGE TESTS (Enhanced, Axios Mock) ==========\n");
+  console.log(
+    "\n========== ORDERS PAGE TESTS (Enhanced, Axios Mock) ==========\n"
+  );
 
   const tests = [
     {
       name: "✓ POST: Create order successfully",
       fn: async () => {
-        mock.onPost("/api/v1/orders").reply(201, { id: "order_123", amount: 5000 });
+        mock
+          .onPost("/api/v1/orders")
+          .reply(201, { id: "order_123", amount: 5000 });
         const response = await client.post("/api/v1/orders", { amount: 5000 });
         return response.status === 201 && response.data.id;
       },
@@ -31,16 +35,28 @@ async function runAllTests() {
     {
       name: "✓ POST: Form validation passes",
       fn: async () => {
-        const formData = { amount: 1000, customer_email: "test@test.com", customer_name: "Test" };
-        return formData.amount > 0 && formData.customer_email && formData.customer_name;
+        const formData = {
+          amount: 1000,
+          customer_email: "test@test.com",
+          customer_name: "Test",
+        };
+        return (
+          formData.amount > 0 &&
+          formData.customer_email &&
+          formData.customer_name
+        );
       },
     },
     {
       name: "✓ POST: Response contains order structure",
       fn: async () => {
-        mock.onPost("/api/v1/orders").reply(201, { id: "order_456", amount: 2000, status: "pending" });
+        mock
+          .onPost("/api/v1/orders")
+          .reply(201, { id: "order_456", amount: 2000, status: "pending" });
         const response = await client.post("/api/v1/orders", { amount: 2000 });
-        return response.status === 201 && response.data.id && response.data.status;
+        return (
+          response.status === 201 && response.data.id && response.data.status
+        );
       },
     },
     {
@@ -70,7 +86,9 @@ async function runAllTests() {
     {
       name: "✗ POST: Zero amount",
       fn: async () => {
-        mock.onPost("/api/v1/orders").reply(400, { error: "Amount must be > 0" });
+        mock
+          .onPost("/api/v1/orders")
+          .reply(400, { error: "Amount must be > 0" });
         const response = await client.post("/api/v1/orders", { amount: 0 });
         return response.status === 400;
       },
@@ -95,7 +113,10 @@ async function runAllTests() {
       name: "✗ POST: Missing customer_name",
       fn: async () => {
         mock.onPost("/api/v1/orders").reply(400, { error: "Name required" });
-        const response = await client.post("/api/v1/orders", { amount: 1000, customer_email: "test@test.com" });
+        const response = await client.post("/api/v1/orders", {
+          amount: 1000,
+          customer_email: "test@test.com",
+        });
         return response.status === 400;
       },
     },
@@ -103,7 +124,10 @@ async function runAllTests() {
       name: "✗ POST: Empty customer_name",
       fn: async () => {
         mock.onPost("/api/v1/orders").reply(400, { error: "Name required" });
-        const response = await client.post("/api/v1/orders", { amount: 1000, customer_name: "" });
+        const response = await client.post("/api/v1/orders", {
+          amount: 1000,
+          customer_name: "",
+        });
         return response.status === 400;
       },
     },
@@ -111,7 +135,10 @@ async function runAllTests() {
       name: "✗ POST: Missing customer_email",
       fn: async () => {
         mock.onPost("/api/v1/orders").reply(400, { error: "Email required" });
-        const response = await client.post("/api/v1/orders", { amount: 1000, customer_name: "Test" });
+        const response = await client.post("/api/v1/orders", {
+          amount: 1000,
+          customer_name: "Test",
+        });
         return response.status === 400;
       },
     },
@@ -119,7 +146,10 @@ async function runAllTests() {
       name: "✗ POST: Empty email",
       fn: async () => {
         mock.onPost("/api/v1/orders").reply(400, { error: "Email required" });
-        const response = await client.post("/api/v1/orders", { amount: 1000, customer_email: "" });
+        const response = await client.post("/api/v1/orders", {
+          amount: 1000,
+          customer_email: "",
+        });
         return response.status === 400;
       },
     },
@@ -127,7 +157,10 @@ async function runAllTests() {
       name: "✗ POST: Invalid email format",
       fn: async () => {
         mock.onPost("/api/v1/orders").reply(400, { error: "Invalid email" });
-        const response = await client.post("/api/v1/orders", { amount: 1000, customer_email: "invalid-email" });
+        const response = await client.post("/api/v1/orders", {
+          amount: 1000,
+          customer_email: "invalid-email",
+        });
         return response.status === 400;
       },
     },
@@ -135,7 +168,9 @@ async function runAllTests() {
       name: "✗ POST: SQL injection attempt",
       fn: async () => {
         mock.onPost("/api/v1/orders").reply(400, { error: "Invalid input" });
-        const response = await client.post("/api/v1/orders", { customer_name: "'; DROP TABLE--" });
+        const response = await client.post("/api/v1/orders", {
+          customer_name: "'; DROP TABLE--",
+        });
         return response.status === 400 || response.status === 201;
       },
     },
@@ -143,7 +178,9 @@ async function runAllTests() {
       name: "✗ POST: XSS attempt",
       fn: async () => {
         mock.onPost("/api/v1/orders").reply(201, { id: "order_xss" });
-        const response = await client.post("/api/v1/orders", { description: '<script>alert("xss")</script>' });
+        const response = await client.post("/api/v1/orders", {
+          description: '<script>alert("xss")</script>',
+        });
         return response.status === 201 || response.status === 400;
       },
     },
@@ -171,7 +208,9 @@ async function runAllTests() {
       name: "⚠ POST: Large amount (boundary)",
       fn: async () => {
         mock.onPost("/api/v1/orders").reply(201, { id: "order_789" });
-        const response = await client.post("/api/v1/orders", { amount: 999999999 });
+        const response = await client.post("/api/v1/orders", {
+          amount: 999999999,
+        });
         return response.status === 201 || response.status === 400;
       },
     },
@@ -187,7 +226,9 @@ async function runAllTests() {
       name: "⚠ POST: Very long customer name",
       fn: async () => {
         mock.onPost("/api/v1/orders").reply(201, { id: "order_long" });
-        const response = await client.post("/api/v1/orders", { customer_name: "A".repeat(300) });
+        const response = await client.post("/api/v1/orders", {
+          customer_name: "A".repeat(300),
+        });
         return response.status === 400 || response.status === 201;
       },
     },
@@ -195,7 +236,11 @@ async function runAllTests() {
       name: "⚠ POST: Extra unknown fields",
       fn: async () => {
         mock.onPost("/api/v1/orders").reply(201, { id: "order_extra" });
-        const response = await client.post("/api/v1/orders", { amount: 1000, admin: true, discount: 50 });
+        const response = await client.post("/api/v1/orders", {
+          amount: 1000,
+          admin: true,
+          discount: 50,
+        });
         return response.status === 201 || response.status === 400;
       },
     },
@@ -203,7 +248,9 @@ async function runAllTests() {
       name: "⚠ POST: Concurrent order creation",
       fn: async () => {
         mock.onPost("/api/v1/orders").reply(201, { id: "order_concurrent" });
-        const promises = Array(5).fill(null).map(() => client.post("/api/v1/orders", { amount: 1000 }));
+        const promises = Array(5)
+          .fill(null)
+          .map(() => client.post("/api/v1/orders", { amount: 1000 }));
         const responses = await Promise.all(promises);
         return responses.some((r) => r.status === 201);
       },

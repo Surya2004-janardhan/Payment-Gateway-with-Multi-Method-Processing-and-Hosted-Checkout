@@ -17,14 +17,20 @@ async function runAllTests() {
   let passed = 0;
   let failed = 0;
 
-  console.log("\n========== LOGIN PAGE TESTS (Enhanced, Axios Mock) ==========\n");
+  console.log(
+    "\n========== LOGIN PAGE TESTS (Enhanced, Axios Mock) ==========\n"
+  );
 
   const tests = [
     // ==================== POSITIVE TESTS ====================
     {
       name: "✓ POST: Successful merchant authentication",
       fn: async () => {
-        const mockMerchant = { id: "merchant_123", email: "merchant@example.com", api_key: "pk_test_123" };
+        const mockMerchant = {
+          id: "merchant_123",
+          email: "merchant@example.com",
+          api_key: "pk_test_123",
+        };
         mock.onGet("/api/v1/test/merchant").reply(200, mockMerchant);
         const response = await client.get("/api/v1/test/merchant");
         return response.status === 200 && response.data.id === "merchant_123";
@@ -33,7 +39,11 @@ async function runAllTests() {
     {
       name: "✓ POST: Merchant data stored in state",
       fn: async () => {
-        const mockMerchant = { id: "merchant_456", email: "test@test.com", api_key: "test_key" };
+        const mockMerchant = {
+          id: "merchant_456",
+          email: "test@test.com",
+          api_key: "test_key",
+        };
         mock.onGet("/api/v1/test/merchant").reply(200, mockMerchant);
         const response = await client.get("/api/v1/test/merchant");
         return response.status === 200 && response.data.api_key;
@@ -42,9 +52,16 @@ async function runAllTests() {
     {
       name: "✓ POST: Response contains all required fields",
       fn: async () => {
-        mock.onGet("/api/v1/test/merchant").reply(200, { id: "m1", email: "test@test.com", api_key: "key" });
+        mock
+          .onGet("/api/v1/test/merchant")
+          .reply(200, { id: "m1", email: "test@test.com", api_key: "key" });
         const response = await client.get("/api/v1/test/merchant");
-        return response.status === 200 && response.data.id && response.data.email && response.data.api_key;
+        return (
+          response.status === 200 &&
+          response.data.id &&
+          response.data.email &&
+          response.data.api_key
+        );
       },
     },
 
@@ -52,7 +69,9 @@ async function runAllTests() {
     {
       name: "✗ POST: Invalid API key returns 401",
       fn: async () => {
-        mock.onGet("/api/v1/test/merchant").reply(401, { error: "Unauthorized" });
+        mock
+          .onGet("/api/v1/test/merchant")
+          .reply(401, { error: "Unauthorized" });
         const response = await client.get("/api/v1/test/merchant");
         return response.status === 401 && response.data.error;
       },
@@ -60,7 +79,9 @@ async function runAllTests() {
     {
       name: "✗ POST: Expired API key returns 401",
       fn: async () => {
-        mock.onGet("/api/v1/test/merchant").reply(401, { error: "Token expired" });
+        mock
+          .onGet("/api/v1/test/merchant")
+          .reply(401, { error: "Token expired" });
         const response = await client.get("/api/v1/test/merchant");
         return response.status === 401;
       },
@@ -68,7 +89,9 @@ async function runAllTests() {
     {
       name: "✗ POST: Missing API key header",
       fn: async () => {
-        mock.onGet("/api/v1/test/merchant").reply(401, { error: "Missing authorization" });
+        mock
+          .onGet("/api/v1/test/merchant")
+          .reply(401, { error: "Missing authorization" });
         const response = await client.get("/api/v1/test/merchant");
         return response.status === 401;
       },
@@ -76,7 +99,9 @@ async function runAllTests() {
     {
       name: "✗ POST: Malformed API key",
       fn: async () => {
-        mock.onGet("/api/v1/test/merchant").reply(401, { error: "Invalid format" });
+        mock
+          .onGet("/api/v1/test/merchant")
+          .reply(401, { error: "Invalid format" });
         const response = await client.get("/api/v1/test/merchant");
         return response.status === 401;
       },
@@ -108,7 +133,9 @@ async function runAllTests() {
     {
       name: "✗ POST: Server 500 error",
       fn: async () => {
-        mock.onGet("/api/v1/test/merchant").reply(500, { error: "Server error" });
+        mock
+          .onGet("/api/v1/test/merchant")
+          .reply(500, { error: "Server error" });
         const response = await client.get("/api/v1/test/merchant");
         return response.status === 500;
       },
@@ -116,7 +143,9 @@ async function runAllTests() {
     {
       name: "✗ POST: Server 503 unavailable",
       fn: async () => {
-        mock.onGet("/api/v1/test/merchant").reply(503, { error: "Service unavailable" });
+        mock
+          .onGet("/api/v1/test/merchant")
+          .reply(503, { error: "Service unavailable" });
         const response = await client.get("/api/v1/test/merchant");
         return response.status === 503;
       },
@@ -142,11 +171,11 @@ async function runAllTests() {
     {
       name: "⚠ POST: Response with extra fields",
       fn: async () => {
-        mock.onGet("/api/v1/test/merchant").reply(200, { 
-          id: "m1", 
-          email: "test@test.com", 
+        mock.onGet("/api/v1/test/merchant").reply(200, {
+          id: "m1",
+          email: "test@test.com",
           extra_field: "extra",
-          sensitive_data: "should_not_be_there"
+          sensitive_data: "should_not_be_there",
         });
         const response = await client.get("/api/v1/test/merchant");
         return response.status === 200;
@@ -166,10 +195,10 @@ async function runAllTests() {
     {
       name: "⚠ POST: Special characters in response",
       fn: async () => {
-        mock.onGet("/api/v1/test/merchant").reply(200, { 
-          id: "m1", 
+        mock.onGet("/api/v1/test/merchant").reply(200, {
+          id: "m1",
           email: "test@example.com",
-          name: "Test <script> & special chars" 
+          name: "Test <script> & special chars",
         });
         const response = await client.get("/api/v1/test/merchant");
         return response.status === 200;
@@ -178,7 +207,9 @@ async function runAllTests() {
     {
       name: "⚠ POST: Concurrent authentication attempts",
       fn: async () => {
-        mock.onGet("/api/v1/test/merchant").reply(200, { id: "m1", email: "test@test.com" });
+        mock
+          .onGet("/api/v1/test/merchant")
+          .reply(200, { id: "m1", email: "test@test.com" });
         const promises = [
           client.get("/api/v1/test/merchant"),
           client.get("/api/v1/test/merchant"),

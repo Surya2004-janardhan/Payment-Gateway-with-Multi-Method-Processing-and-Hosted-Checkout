@@ -35,7 +35,9 @@ async function runAllTests() {
           },
           { headers: authHeaders }
         );
-        return response.status === 201 && response.data.id && response.data.status;
+        return (
+          response.status === 201 && response.data.id && response.data.status
+        );
       },
     },
     {
@@ -463,7 +465,7 @@ async function runAllTests() {
             order_id: "order_123",
             method: "upi",
             upi_id: "user@okhdfcbank",
-            amount: 1000.50,
+            amount: 1000.5,
           },
           { headers: authHeaders }
         );
