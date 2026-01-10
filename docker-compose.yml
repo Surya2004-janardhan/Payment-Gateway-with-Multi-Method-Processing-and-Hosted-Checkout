@@ -45,6 +45,12 @@ services:
       timeout: 10s
       retries: 3
       start_period: 40s
+    develop:
+      watch:
+        - path: ./backend/src
+          action: rebuild
+        - path: ./backend/prisma
+          action: rebuild
 
   # Frontend Dashboard
   frontend:
@@ -58,8 +64,17 @@ services:
       REACT_APP_API_URL: http://backend:8000
     depends_on:
       - backend
+    volumes:
+      - ./frontend/src:/app/src
+      - ./frontend/public:/app/public
     networks:
       - gpp_network
+    develop:
+      watch:
+        - path: ./frontend/src
+          action: rebuild
+        - path: ./frontend/public
+          action: rebuild
 
   # Checkout Page
   checkout:
@@ -73,8 +88,17 @@ services:
       REACT_APP_API_URL: http://backend:8000
     depends_on:
       - backend
+    volumes:
+      - ./checkout-page/src:/app/src
+      - ./checkout-page/public:/app/public
     networks:
       - gpp_network
+    develop:
+      watch:
+        - path: ./checkout-page/src
+          action: rebuild
+        - path: ./checkout-page/public
+          action: rebuild
 
 volumes:
   postgres_data:

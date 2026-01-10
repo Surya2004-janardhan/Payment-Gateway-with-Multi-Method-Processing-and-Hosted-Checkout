@@ -24,12 +24,14 @@ function LoginPage({ onLogin }) {
         // Store merchant details
         localStorage.setItem("merchant", JSON.stringify(merchant));
         onLogin(merchant);
-        navigate("/home");
+        navigate("/");
       } else {
         throw new Error("Invalid API key");
       }
     } catch (err) {
-      setError(err.response?.data?.message || "Invalid API key. Please try again.");
+      setError(
+        err.response?.data?.message || "Invalid API key. Please try again."
+      );
       localStorage.removeItem("apiKey");
     } finally {
       setLoading(false);
@@ -37,15 +39,26 @@ function LoginPage({ onLogin }) {
   };
 
   return (
-    <div data-testid="login-page" className="flex items-center justify-center min-h-screen bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 px-4">
+    <div
+      data-testid="login-page"
+      className="flex items-center justify-center min-h-screen bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 px-4"
+    >
       <div className="w-full max-w-md bg-white rounded-lg shadow-2xl p-10">
-        <h1 data-testid="login-title" className="text-3xl font-bold text-gray-900 text-center mb-2">
+        <h1
+          data-testid="login-title"
+          className="text-3xl font-bold text-gray-900 text-center mb-2"
+        >
           GPP
         </h1>
-        <p className="text-center text-gray-600 text-sm mb-8">Payment Gateway Portal</p>
+        <p className="text-center text-gray-600 text-sm mb-8">
+          Payment Gateway Portal
+        </p>
 
         {error && (
-          <div data-testid="error-message" className="mb-6 p-4 bg-red-100 border border-red-400 text-red-700 rounded-lg text-sm">
+          <div
+            data-testid="error-message"
+            className="mb-6 p-4 bg-red-100 border border-red-400 text-red-700 rounded-lg text-sm"
+          >
             {error}
           </div>
         )}
@@ -82,7 +95,8 @@ function LoginPage({ onLogin }) {
         </form>
 
         <p className="text-center text-gray-600 text-xs mt-8">
-          Demo API Key: <span className="font-mono text-gray-800">pk_test_123456789</span>
+          Demo API Key:{" "}
+          <span className="font-mono text-gray-800">pk_test_123456789</span>
         </p>
       </div>
     </div>

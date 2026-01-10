@@ -3,6 +3,9 @@ FROM node:18-alpine
 
 WORKDIR /app
 
+# Install OpenSSL dependencies
+RUN apk add --no-cache openssl
+
 # Copy package files
 COPY package*.json ./
 
