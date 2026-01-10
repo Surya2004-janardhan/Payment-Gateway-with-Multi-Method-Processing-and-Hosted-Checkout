@@ -5,7 +5,12 @@ import dotenv from "dotenv";
 import { initializeDatabase } from "./config/database.js";
 import { authenticateApiKey } from "./middleware/auth.js";
 import { healthCheck } from "./controllers/health.js";
-import { createOrder, getOrder, getOrderPublic } from "./controllers/orders.js";
+import {
+  createOrder,
+  getOrders,
+  getOrder,
+  getOrderPublic,
+} from "./controllers/orders.js";
 import {
   createPayment,
   getPayment,
@@ -32,6 +37,7 @@ app.get("/api/v1/test/merchant", getTestMerchant);
 
 // Order endpoints (auth required)
 app.post("/api/v1/orders", authenticateApiKey, createOrder);
+app.get("/api/v1/orders", authenticateApiKey, getOrders);
 app.get("/api/v1/orders/:orderId", authenticateApiKey, getOrder);
 
 // Order public endpoint (no auth required)

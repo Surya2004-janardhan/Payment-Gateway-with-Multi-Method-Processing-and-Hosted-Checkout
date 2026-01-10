@@ -2,14 +2,25 @@ import { getPrisma } from "../config/database.js";
 
 export async function authenticateApiKey(req, res, next) {
   try {
-    const apiKey = req.headers["x-api-key"];
-    const apiSecret = req.headers["x-api-secret"];
+    let apiKey;
+    let apiSecret;
 
-    if (!apiKey || !apiSecret) {
+    // Check for Bearer token (from Authorization header)
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith("Bearer ")) {
+      apiKey = authHeader.substring(7); // Remove "Bearer " prefix
+      // For Bearer token, we don't require secret
+    } else {
+      // Check for x-api-key and x-api-secret headers (legacy)
+      apiKey = req.headers["x-api-key"];
+      apiSecret = req.headers["x-api-secret"];
+    }
+
+    if (!apiKey) {
       res.status(401).json({
         error: {
           code: "AUTHENTICATION_ERROR",
-          description: "Missing API credentials in headers",
+          description: "Missing API credentials",
         },
       });
       return;
@@ -20,7 +31,18 @@ export async function authenticateApiKey(req, res, next) {
       where: { api_key: apiKey },
     });
 
-    if (!merchant || merchant.api_secret !== apiSecret) {
+    if (!merchant) {
+      res.status(401).json({
+        error: {
+          code: "AUTHENTICATION_ERROR",
+          description: "Invalid API credentials",
+        },
+      });
+      return;
+    }
+
+    // If using x-api-secret header, validate it
+    if (apiSecret && merchant.api_secret !== apiSecret) {
       res.status(401).json({
         error: {
           code: "AUTHENTICATION_ERROR",

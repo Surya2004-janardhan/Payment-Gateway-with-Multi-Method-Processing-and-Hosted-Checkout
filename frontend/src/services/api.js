@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const API_BASE_URL = "http://localhost:8000/api/v1";
+const API_BASE_URL = "http://backend:8000/api/v1";
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -23,7 +23,10 @@ apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
     // Only auto-redirect on 401 if NOT on login page
-    if (error.response?.status === 401 && !window.location.pathname.includes('/login')) {
+    if (
+      error.response?.status === 401 &&
+      !window.location.pathname.includes("/login")
+    ) {
       localStorage.removeItem("apiKey");
       localStorage.removeItem("merchant");
       window.location.href = "/login";
@@ -43,6 +46,10 @@ export const ordersApi = {
   createOrder: async (orderData) => {
     const response = await apiClient.post("/orders", orderData);
     return response.data;
+  },
+  getOrders: async () => {
+    const response = await apiClient.get("/orders");
+    return response.data.data || [];
   },
   getOrder: async (orderId) => {
     const response = await apiClient.get(`/orders/${orderId}`);

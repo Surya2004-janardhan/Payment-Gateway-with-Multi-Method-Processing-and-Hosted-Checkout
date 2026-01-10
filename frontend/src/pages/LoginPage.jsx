@@ -21,17 +21,17 @@ function LoginPage({ onLogin }) {
       const merchant = await testApi.getMerchant();
 
       if (merchant && merchant.id) {
-        // Store merchant details
-        localStorage.setItem("merchant", JSON.stringify(merchant));
+        // Store merchant details (use same key as App.jsx expects)
+        localStorage.setItem("merchantData", JSON.stringify(merchant));
         onLogin(merchant);
         navigate("/dashboard");
       } else {
         throw new Error("Invalid API key");
       }
     } catch (err) {
-      const errorMsg = 
-        err.response?.data?.error?.description || 
-        err.response?.data?.message || 
+      const errorMsg =
+        err.response?.data?.error?.description ||
+        err.response?.data?.message ||
         "Invalid API key. Please try again.";
       setError(errorMsg);
       localStorage.removeItem("apiKey");

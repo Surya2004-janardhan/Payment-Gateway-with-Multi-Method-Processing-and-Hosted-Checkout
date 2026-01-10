@@ -1,12 +1,52 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import Sidebar from "../components/Sidebar";
 import CreateOrderForm from "../components/CreateOrderForm";
+import { ordersApi } from "../services/api";
 
 function HomePage({ merchant, onLogout }) {
   const navigate = useNavigate();
   const [orders, setOrders] = useState([]);
   const [showCreateOrder, setShowCreateOrder] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchOrders();
+  }, []);
+
+  const fetchOrders = async () => {
+    try {
+      setLoading(true);
+      console.log("=== FETCHING ORDERS ===");
+      console.log("Merchant available:", !!merchant);
+      console.log("Merchant ID:", merchant?.id);
+
+      const apiKey = localStorage.getItem("apiKey");
+      console.log("API Key in localStorage:", apiKey ? "YES" : "NO");
+
+      const response = await ordersApi.getOrders();
+      console.log("Raw response from API:", response);
+      console.log("Response type:", typeof response);
+      console.log("Is array:", Array.isArray(response));
+
+      if (Array.isArray(response)) {
+        console.log("Orders count:", response.length);
+        setOrders(response);
+      } else {
+        console.error("Response is not an array:", response);
+        setOrders([]);
+      }
+    } catch (error) {
+      console.error("=== FETCH ERROR ===");
+      console.error("Error:", error);
+      console.error("Error message:", error.message);
+      console.error("Error response:", error.response?.data);
+      console.error("Error status:", error.response?.status);
+      alert("Failed to load orders: " + (error.message || "Unknown error"));
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleOrderCreated = (newOrder) => {
     setOrders([newOrder, ...orders]);
@@ -30,13 +70,21 @@ function HomePage({ merchant, onLogout }) {
             >
               Dashboard
             </h1>
-            <button
-              className="px-6 py-2 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-lg hover:shadow-lg transform hover:-translate-y-0.5 transition-all font-semibold"
-              onClick={() => setShowCreateOrder(!showCreateOrder)}
-              data-testid="create-order-button"
-            >
-              {showCreateOrder ? "Cancel" : "Create Order"}
-            </button>
+            <div className="flex gap-4">
+              <button
+                onClick={fetchOrders}
+                className="px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-all font-semibold text-sm"
+              >
+                ↻ Refresh
+              </button>
+              <button
+                className="px-6 py-2 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-lg hover:shadow-lg transform hover:-translate-y-0.5 transition-all font-semibold"
+                onClick={() => setShowCreateOrder(!showCreateOrder)}
+                data-testid="create-order-button"
+              >
+                {showCreateOrder ? "Cancel" : "Create Order"}
+              </button>
+            </div>
           </div>
 
           {showCreateOrder && (
@@ -77,7 +125,7 @@ function HomePage({ merchant, onLogout }) {
                   className="text-4xl font-bold text-indigo-600"
                   data-testid="total-amount-value"
                 >
-                  ?
+                  ₹
                   {orders
                     .reduce((sum, o) => sum + (o.amount || 0), 0)
                     .toLocaleString()}
@@ -172,7 +220,7 @@ function HomePage({ merchant, onLogout }) {
                         className="px-6 py-4 text-sm text-gray-900"
                         data-testid={`order-amount-${order.id}`}
                       >
-                        ?{order.amount}
+                        ₹{(order.amount || 0).toLocaleString()}
                       </td>
                       <td
                         className="px-6 py-4 text-sm text-gray-900"

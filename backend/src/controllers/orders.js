@@ -8,25 +8,74 @@ export async function createOrder(req, res) {
     const merchant = req.merchant;
     const { amount, currency, receipt, notes } = req.body;
 
-    // Validate required fields
-    if (amount === undefined || amount === null) {
-      res.status(400).json({
+    console.log(
+      "Create order request - Merchant:",
+      merchant?.id,
+      "Body:",
+      req.body
+    );
+
+    // Validate merchant
+    if (!merchant) {
+      res.status(401).json({
         error: {
-          code: "BAD_REQUEST_ERROR",
-          description: "amount is required",
+          code: "AUTHENTICATION_ERROR",
+          description: "Merchant not authenticated",
         },
       });
       return;
     }
 
+    // Validate required fields
+    if (amount === undefined || amount === null || amount === "") {
+      return res.status(400).json({
+        error: {
+          code: "BAD_REQUEST_ERROR",
+          description: "Amount is required",
+        },
+      });
+    }
+
+    // Validate amount is a valid number
+    const parsedAmount = parseInt(amount);
+    if (isNaN(parsedAmount)) {
+      return res.status(400).json({
+        error: {
+          code: "BAD_REQUEST_ERROR",
+          description: "Amount must be a valid number",
+        },
+      });
+    }
+
+    // Validate amount is positive
+    if (parsedAmount <= 0) {
+      return res.status(400).json({
+        error: {
+          code: "BAD_REQUEST_ERROR",
+          description: "Amount must be greater than 0",
+        },
+      });
+    }
+
+    // Validate amount >= 100 paise (minimum 1 rupee)
+    if (parsedAmount < 100) {
+      return res.status(400).json({
+        error: {
+          code: "BAD_REQUEST_ERROR",
+          description: "Amount must be at least ₹1.00 (100 paise)",
+        },
+      });
+    }
+
     const dto = {
-      amount,
-      currency,
+      amount: parsedAmount,
+      currency: currency || "INR",
       receipt,
       notes,
     };
 
     const order = await orderService.createOrder(merchant, dto);
+    console.log("Order created successfully:", order.id);
 
     res.status(201).json({
       id: order.id,
@@ -36,7 +85,7 @@ export async function createOrder(req, res) {
       receipt: order.receipt,
       notes: order.notes,
       status: order.status,
-      created_at: order.created_at.toISOString(),
+      created_at: order.createdAt.toISOString(),
     });
   } catch (error) {
     console.error("Create order error:", error);
@@ -52,6 +101,47 @@ export async function createOrder(req, res) {
       return;
     }
 
+    res.status(500).json({
+      error: {
+        code: "INTERNAL_ERROR",
+        description: "An unexpected error occurred",
+      },
+    });
+  }
+}
+
+export async function getOrders(req, res) {
+  try {
+    const merchant = req.merchant;
+    console.log("GET Orders request - Merchant:", merchant?.id);
+
+    const prisma = getPrisma();
+
+    const orders = await prisma.order.findMany({
+      where: { merchant_id: merchant.id },
+      orderBy: { createdAt: "desc" },
+    });
+
+    console.log("Found orders:", orders.length);
+
+    const formattedOrders = orders.map((order) => ({
+      id: order.id,
+      merchant_id: order.merchant_id,
+      amount: order.amount,
+      currency: order.currency,
+      receipt: order.receipt,
+      notes: order.notes,
+      status: order.status,
+      created_at: order.createdAt.toISOString(),
+      updated_at: order.updatedAt.toISOString(),
+    }));
+
+    res.status(200).json({
+      data: formattedOrders,
+      total: formattedOrders.length,
+    });
+  } catch (error) {
+    console.error("Get orders error:", error);
     res.status(500).json({
       error: {
         code: "INTERNAL_ERROR",
@@ -86,8 +176,8 @@ export async function getOrder(req, res) {
       receipt: order.receipt,
       notes: order.notes,
       status: order.status,
-      created_at: order.created_at.toISOString(),
-      updated_at: order.updated_at.toISOString(),
+      created_at: order.createdAt.toISOString(),
+      updated_at: order.updatedAt.toISOString(),
     });
   } catch (error) {
     console.error("Get order error:", error);
@@ -124,7 +214,7 @@ export async function getOrderPublic(req, res) {
       amount: order.amount,
       currency: order.currency,
       status: order.status,
-      created_at: order.created_at.toISOString(),
+      created_at: order.createdAt.toISOString(),
     });
   } catch (error) {
     console.error("Get order public error:", error);

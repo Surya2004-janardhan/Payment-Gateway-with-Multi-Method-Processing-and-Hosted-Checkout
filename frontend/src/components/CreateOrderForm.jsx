@@ -23,16 +23,37 @@ function CreateOrderForm({ merchant, onOrderCreated }) {
     setLoading(true);
     setError("");
 
+    // Validate amount
+    const amount = parseInt(formData.amount);
+    if (!formData.amount || isNaN(amount) || amount < 100) {
+      setError("Amount must be at least ₹1.00 (100 paise)");
+      setLoading(false);
+      return;
+    }
+
+    // Validate currency
+    if (!formData.currency) {
+      setError("Please select a currency");
+      setLoading(false);
+      return;
+    }
+
     try {
+      // Send only required fields to API (as per requirements.txt)
       const orderPayload = {
-        ...formData,
-        amount: parseInt(formData.amount),
-        merchant_id: merchant?.id,
+        amount: amount,
+        currency: formData.currency,
+        // Optional fields
+        ...(formData.description && {
+          notes: { description: formData.description },
+        }),
       };
 
+      console.log("Creating order with payload:", orderPayload);
       const response = await ordersApi.createOrder(orderPayload);
+      console.log("Order created successfully:", response);
 
-      if (response) {
+      if (response && response.id) {
         onOrderCreated(response);
         setFormData({
           amount: "",
@@ -42,20 +63,36 @@ function CreateOrderForm({ merchant, onOrderCreated }) {
           customer_email: "",
           customer_contact: "",
         });
+        setError("");
       }
     } catch (err) {
-      setError(err.response?.data?.message || "Failed to create order. Please try again.");
+      console.error("Order creation error:", err);
+      const errorMsg =
+        err.response?.data?.error?.description ||
+        err.response?.data?.message ||
+        err.message ||
+        "Failed to create order. Please try again.";
+      setError(errorMsg);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} data-testid="create-order-form" className="bg-white rounded-lg shadow p-8 mb-8">
-      <h2 className="text-2xl font-bold text-gray-900 mb-6">Create New Order</h2>
+    <form
+      onSubmit={handleSubmit}
+      data-testid="create-order-form"
+      className="bg-white rounded-lg shadow p-8 mb-8"
+    >
+      <h2 className="text-2xl font-bold text-gray-900 mb-6">
+        Create New Order
+      </h2>
 
       {error && (
-        <div className="mb-6 p-4 bg-red-100 border border-red-400 text-red-700 rounded-lg" data-testid="error-message">
+        <div
+          className="mb-6 p-4 bg-red-100 border border-red-400 text-red-700 rounded-lg"
+          data-testid="error-message"
+        >
           {error}
         </div>
       )}
@@ -63,7 +100,10 @@ function CreateOrderForm({ merchant, onOrderCreated }) {
       <div className="space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2" htmlFor="amount">
+            <label
+              className="block text-sm font-semibold text-gray-700 mb-2"
+              htmlFor="amount"
+            >
               Amount (INR) <span className="text-red-500">*</span>
             </label>
             <input
@@ -81,7 +121,10 @@ function CreateOrderForm({ merchant, onOrderCreated }) {
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2" htmlFor="currency">
+            <label
+              className="block text-sm font-semibold text-gray-700 mb-2"
+              htmlFor="currency"
+            >
               Currency
             </label>
             <select
@@ -100,7 +143,10 @@ function CreateOrderForm({ merchant, onOrderCreated }) {
         </div>
 
         <div>
-          <label className="block text-sm font-semibold text-gray-700 mb-2" htmlFor="description">
+          <label
+            className="block text-sm font-semibold text-gray-700 mb-2"
+            htmlFor="description"
+          >
             Description
           </label>
           <input
@@ -118,7 +164,10 @@ function CreateOrderForm({ merchant, onOrderCreated }) {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2" htmlFor="customer_name">
+            <label
+              className="block text-sm font-semibold text-gray-700 mb-2"
+              htmlFor="customer_name"
+            >
               Customer Name
             </label>
             <input
@@ -135,7 +184,10 @@ function CreateOrderForm({ merchant, onOrderCreated }) {
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2" htmlFor="customer_email">
+            <label
+              className="block text-sm font-semibold text-gray-700 mb-2"
+              htmlFor="customer_email"
+            >
               Email
             </label>
             <input
@@ -152,7 +204,10 @@ function CreateOrderForm({ merchant, onOrderCreated }) {
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2" htmlFor="customer_contact">
+            <label
+              className="block text-sm font-semibold text-gray-700 mb-2"
+              htmlFor="customer_contact"
+            >
               Contact
             </label>
             <input
