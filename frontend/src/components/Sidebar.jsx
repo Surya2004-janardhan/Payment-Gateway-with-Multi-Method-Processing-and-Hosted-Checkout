@@ -10,9 +10,8 @@ function Sidebar({ merchant, onLogout, currentPage }) {
   };
 
   const navItems = [
-    { id: "home", label: "Dashboard", icon: "" },
+    { id: "dashboard", label: "Dashboard", icon: "" },
     { id: "transactions", label: "Transactions", icon: "" },
-    { id: "settings", label: "Settings", icon: "" },
   ];
 
   return (
@@ -34,7 +33,7 @@ function Sidebar({ merchant, onLogout, currentPage }) {
           <button
             key={item.id}
             onClick={() =>
-              navigate(item.id === "home" ? "/dashboard" : `/${item.id}`)
+              navigate(item.id === "dashboard" ? "/dashboard" : `/${item.id}`)
             }
             data-testid={`nav-link-${item.id}`}
             className={`w-full text-left px-4 py-3 rounded-lg mb-3 font-semibold transition-all flex items-center gap-3 ${
