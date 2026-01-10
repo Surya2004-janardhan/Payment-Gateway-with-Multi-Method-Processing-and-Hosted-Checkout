@@ -95,18 +95,48 @@ export class PaymentService {
   async processPayment(paymentId, method) {
     const db = await getDbClient();
 
-    // Simulate payment processing delay
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+    // Get processing delay from env or use random 5-10 seconds
+    const testMode = process.env.TEST_MODE === "true";
+    let delay;
+    if (testMode) {
+      delay = parseInt(process.env.TEST_PROCESSING_DELAY) || 1000;
+    } else {
+      delay = Math.floor(Math.random() * 5000) + 5000; // 5-10 seconds
+    }
 
-    // Simulate success/failure (90% success rate)
-    const isSuccess = Math.random() < 0.9;
+    await new Promise((resolve) => setTimeout(resolve, delay));
 
-    const status = isSuccess ? "captured" : "failed";
+    // Determine success/failure
+    let isSuccess;
+    if (testMode) {
+      isSuccess = process.env.TEST_PAYMENT_SUCCESS !== "false";
+    } else {
+      // UPI: 90% success, Card: 95% success
+      const successRate = method === "upi" ? 0.9 : 0.95;
+      isSuccess = Math.random() < successRate;
+    }
 
-    await db.query(
-      'UPDATE "Payment" SET status = $1, updated_at = $2 WHERE id = $3',
-      [status, new Date(), paymentId]
+    const status = isSuccess ? "success" : "failed";
+    const errorCode = isSuccess ? null : "PAYMENT_FAILED";
+    const errorDescription = isSuccess
+      ? null
+      : "Payment could not be processed by the bank";
+
+    // Update payment status
+    const paymentResult = await db.query(
+      'UPDATE "Payment" SET status = $1, error_code = $2, error_description = $3, updated_at = $4 WHERE id = $5 RETURNING order_id',
+      [status, errorCode, errorDescription, new Date(), paymentId]
     );
+
+    // If payment succeeded, update order status to "paid"
+    if (isSuccess && paymentResult.rows[0]) {
+      const orderId = paymentResult.rows[0].order_id;
+      await db.query(
+        'UPDATE "Order" SET status = $1, updated_at = $2 WHERE id = $3',
+        ["paid", new Date(), orderId]
+      );
+      console.log(`Order ${orderId} marked as paid`);
+    }
 
     console.log(`Payment ${paymentId} ${status}`);
   }

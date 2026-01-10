@@ -126,9 +126,9 @@ function HomePage({ merchant, onLogout }) {
                   data-testid="total-amount-value"
                 >
                   ₹
-                  {orders
-                    .reduce((sum, o) => sum + (o.amount || 0), 0)
-                    .toLocaleString()}
+                  {(orders
+                    .reduce((sum, o) => sum + (o.amount || 0), 0) / 100
+                  ).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </div>
               </div>
             </div>
@@ -226,7 +226,7 @@ function HomePage({ merchant, onLogout }) {
                         className="px-6 py-4 text-sm text-gray-900"
                         data-testid={`order-amount-${order.id}`}
                       >
-                        ₹{(order.amount || 0).toLocaleString()}
+                        ₹{((order.amount || 0) / 100).toFixed(2)}
                       </td>
                       <td
                         className="px-6 py-4 text-sm text-gray-900"

@@ -23,18 +23,20 @@ function CreateOrderForm({ merchant, onOrderCreated }) {
     setError("");
     setCreatedOrder(null);
 
-    // Validate amount
-    const amount = parseInt(formData.amount);
-    if (!formData.amount || isNaN(amount) || amount < 100) {
-      setError("Amount must be at least ₹1.00 (100 paise)");
+    // Validate amount - user enters rupees, we convert to paise for storage
+    const amountInRupees = parseFloat(formData.amount);
+    if (!formData.amount || isNaN(amountInRupees) || amountInRupees < 1) {
+      setError("Amount must be at least ₹1.00");
       setLoading(false);
       return;
     }
+    // Convert rupees to paise (smallest currency unit) for API
+    const amountInPaise = Math.round(amountInRupees * 100);
 
     try {
-      // Build order payload per requirements
+      // Build order payload per requirements - amount in paise
       const orderPayload = {
-        amount: amount,
+        amount: amountInPaise,
         currency: formData.currency,
       };
 
@@ -133,7 +135,7 @@ function CreateOrderForm({ merchant, onOrderCreated }) {
                 className="block text-sm font-semibold text-gray-700 mb-2"
                 htmlFor="amount"
               >
-                Amount (paise) <span className="text-red-500">*</span>
+                Amount (₹) <span className="text-red-500">*</span>
               </label>
               <input
                 type="number"
@@ -141,12 +143,17 @@ function CreateOrderForm({ merchant, onOrderCreated }) {
                 name="amount"
                 value={formData.amount}
                 onChange={handleChange}
-                placeholder="e.g., 50000 for ₹500"
+                placeholder="e.g., 500 for ₹500"
                 required
+                step="0.01"
+                min="1"
                 disabled={loading}
                 data-testid="amount-input"
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
               />
+              <p className="text-xs text-gray-500 mt-1">
+                Enter amount in Rupees (min ₹1.00)
+              </p>
             </div>
 
             <div>

@@ -357,7 +357,7 @@ export async function getPaymentPublic(req, res) {
     const db = await getDbClient();
 
     const result = await db.query(
-      'SELECT id, order_id, amount, currency, method, status, vpa, card_network, card_last4, created_at, updated_at FROM "Payment" WHERE id = $1',
+      'SELECT id, order_id, amount, currency, method, status, vpa, card_network, card_last4, error_code, error_description, created_at, updated_at FROM "Payment" WHERE id = $1',
       [paymentId]
     );
 
@@ -385,6 +385,10 @@ export async function getPaymentPublic(req, res) {
       ...(payment.method === "card" && {
         card_network: payment.card_network,
         card_last4: payment.card_last4,
+      }),
+      ...(payment.status === "failed" && {
+        error_code: payment.error_code,
+        error_description: payment.error_description,
       }),
       created_at: payment.created_at.toISOString(),
       updated_at: payment.updated_at.toISOString(),
