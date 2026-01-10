@@ -13,6 +13,9 @@
     "test": "jest --detectOpenHandles",
     "test:watch": "jest --watch"
   },
+  "prisma": {
+    "seed": "node prisma/seed.js"
+  },
   "keywords": [
     "payment",
     "gateway",

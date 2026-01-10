@@ -29,9 +29,11 @@ function LoginPage({ onLogin }) {
         throw new Error("Invalid API key");
       }
     } catch (err) {
-      setError(
-        err.response?.data?.message || "Invalid API key. Please try again."
-      );
+      const errorMsg = 
+        err.response?.data?.error?.description || 
+        err.response?.data?.message || 
+        "Invalid API key. Please try again.";
+      setError(errorMsg);
       localStorage.removeItem("apiKey");
     } finally {
       setLoading(false);
@@ -96,7 +98,7 @@ function LoginPage({ onLogin }) {
 
         <p className="text-center text-gray-600 text-xs mt-8">
           Demo API Key:{" "}
-          <span className="font-mono text-gray-800">pk_test_123456789</span>
+          <span className="font-mono text-gray-800">key_test_abc123</span>
         </p>
       </div>
     </div>

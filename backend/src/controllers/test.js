@@ -2,16 +2,31 @@ import { getPrisma } from "../config/database.js";
 
 export async function getTestMerchant(req, res) {
   try {
+    // Get API key from Authorization header
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      res.status(401).json({
+        error: {
+          code: "UNAUTHORIZED_ERROR",
+          description: "Missing or invalid API key",
+        },
+      });
+      return;
+    }
+
+    const apiKey = authHeader.substring(7); // Remove "Bearer " prefix
     const prisma = getPrisma();
+
+    // Find merchant by API key
     const merchant = await prisma.merchant.findUnique({
-      where: { id: "550e8400-e29b-41d4-a716-446655440000" },
+      where: { api_key: apiKey },
     });
 
     if (!merchant) {
-      res.status(404).json({
+      res.status(401).json({
         error: {
-          code: "NOT_FOUND_ERROR",
-          description: "Test merchant not found",
+          code: "UNAUTHORIZED_ERROR",
+          description: "Invalid API key",
         },
       });
       return;

@@ -5,28 +5,30 @@
 ### Current Implementation
 ✅ **LoginPage** (`/login`)
 - User enters API key
-- POST to `/api/v1/merchant/auth`
+- POST to `/api/v1/test/merchant` (validates against database)
 - On success: Store merchant data in localStorage
-- **Redirect to: `/` (HomePage)**
+- **Redirect to: `/dashboard` (Dashboard)**
 
-✅ **HomePage** (`/`)
+✅ **Dashboard** (`/dashboard`)
 - Protected route (requires authentication)
 - Shows merchant dashboard
-- Navigation menu to Orders, Transactions
+- Create orders
+- Navigation menu to Transactions
 - Logout button
 
 ✅ **Protection:**
 - Not authenticated → `/login`
-- Authenticated at `/login` → redirects to `/`
+- Authenticated at `/login` → redirects to `/dashboard`
 - Page reload → checks localStorage, maintains session
+- Try to access `/dashboard` without auth → redirects to `/login`
 
 ---
 
 ## 🌐 Step-by-Step Browser Testing
 
-### TEST 1: Fresh Login & Redirect to Home
+### TEST 1: Fresh Login & Redirect to Dashboard
 
-**Objective:** Verify login redirects to dashboard
+**Objective:** Verify login redirects to dashboard with correct API key
 
 **Steps:**
 1. **Clear browser data:**
@@ -41,27 +43,29 @@
 
 3. **Enter credentials:**
    - Click API Key input field
-   - Enter: `test_merchant_key_123`
+   - Enter: `key_test_abc123` (test API key)
    - Click "Login" button
 
 4. **Verify redirect:**
-   - ✅ Redirects to `/` (home)
-   - ✅ Shows "Welcome to Dashboard"
-   - ✅ Shows merchant name
-   - ✅ Navigation menu appears
+   - ✅ Redirects to `/dashboard`
+   - ✅ Shows "Dashboard"
+   - ✅ Shows merchant name (Test Merchant)
+   - ✅ Shows email (test@example.com)
+   - ✅ "Create Order" button visible
 
-**Expected URL:** `http://localhost:3000/`
+**Expected URL:** `http://localhost:3000/dashboard`
 
 **Expected Content:**
 ```
-Welcome to Dashboard
-Merchant: Test Merchant
-Email: merchant@test.com
+Dashboard
+Test Merchant
+test@example.com
 
-Navigation:
-- Orders
-- Transactions
-- Logout
+[Create Order] button visible
+
+Total Orders: 0
+Total Amount: ₹0
+API Key: key_test_abc123...
 ```
 
 ---
@@ -72,25 +76,25 @@ Navigation:
 
 **Steps:**
 1. **After successful login (from TEST 1):**
-   - You're on dashboard at `/`
+   - You're on dashboard at `/dashboard`
 
 2. **Refresh the page:**
    - Press F5 or Ctrl+R
 
 3. **Verify persistence:**
-   - ✅ Still on `/` (home)
+   - ✅ Still on `/dashboard`
    - ✅ No redirect to login
-   - ✅ Merchant data still visible
+   - ✅ Merchant data (Test Merchant, test@example.com) still visible
    - ✅ Session maintained
 
 **Browser Console Check (F12):**
 ```javascript
 // Open Console tab and run:
 localStorage.getItem('merchantData')
-// Should return: {"id":"...", "name":"Test Merchant", ...}
+// Should return: {"id":"550e8400...", "name":"Test Merchant", "email":"test@example.com", ...}
 
 localStorage.getItem('apiKey')
-// Should return: test_merchant_key_123
+// Should return: key_test_abc123
 ```
 
 ---
