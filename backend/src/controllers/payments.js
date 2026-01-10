@@ -3,6 +3,48 @@ import { getDbClient } from "../config/database.js";
 
 const paymentService = new PaymentService();
 
+// Get all payments for a merchant
+export async function getPayments(req, res) {
+  try {
+    const merchant = req.merchant;
+    const db = await getDbClient();
+
+    const result = await db.query(
+      'SELECT id, order_id, amount, currency, method, status, vpa, card_network, card_last4, created_at, updated_at FROM "Payment" WHERE merchant_id = $1 ORDER BY created_at DESC',
+      [merchant.id]
+    );
+
+    const payments = result.rows.map((p) => ({
+      id: p.id,
+      order_id: p.order_id,
+      amount: p.amount,
+      currency: p.currency,
+      method: p.method,
+      status: p.status,
+      ...(p.method === "upi" && { vpa: p.vpa }),
+      ...(p.method === "card" && {
+        card_network: p.card_network,
+        card_last4: p.card_last4,
+      }),
+      created_at: p.created_at.toISOString(),
+      updated_at: p.updated_at.toISOString(),
+    }));
+
+    res.status(200).json({
+      data: payments,
+      total: payments.length,
+    });
+  } catch (error) {
+    console.error("Get payments error:", error);
+    res.status(500).json({
+      error: {
+        code: "INTERNAL_ERROR",
+        description: "An unexpected error occurred",
+      },
+    });
+  }
+}
+
 export async function createPayment(req, res) {
   try {
     const merchant = req.merchant;

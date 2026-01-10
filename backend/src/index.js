@@ -14,15 +14,17 @@ import {
 import {
   createPayment,
   getPayment,
+  getPayments,
   createPaymentPublic,
   getPaymentPublic,
 } from "./controllers/payments.js";
-import { getTestMerchant } from "./controllers/test.js";
+import { getTestMerchant, loginMerchant } from "./controllers/test.js";
 
 dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 8000;
+// const PORT = 8001
 
 // Middleware
 app.use(
@@ -41,6 +43,9 @@ app.get("/health", healthCheck);
 // Test endpoint (no auth required)
 app.get("/api/v1/test/merchant", getTestMerchant);
 
+// Login endpoint (no auth required)
+app.post("/api/v1/auth/login", loginMerchant);
+
 // Order endpoints (auth required)
 app.post("/api/v1/orders", authenticateApiKey, createOrder);
 app.get("/api/v1/orders", authenticateApiKey, getOrders);
@@ -51,6 +56,7 @@ app.get("/api/v1/orders/:orderId/public", getOrderPublic);
 
 // Payment endpoints (auth required)
 app.post("/api/v1/payments", authenticateApiKey, createPayment);
+app.get("/api/v1/payments", authenticateApiKey, getPayments);
 app.get("/api/v1/payments/:paymentId", authenticateApiKey, getPayment);
 
 // Payment public endpoint (no auth required)

@@ -9,17 +9,19 @@ const apiClient = axios.create({
   },
 });
 
-// Add request interceptor to include API key
+// Add request interceptor to include API key and secret
 apiClient.interceptors.request.use((config) => {
   const apiKey = localStorage.getItem("apiKey");
+  const apiSecret = localStorage.getItem("apiSecret");
   console.log(
     "[Interceptor] Request to:",
     config.url,
     "| Auth:",
     apiKey ? "YES" : "NO"
   );
-  if (apiKey) {
-    config.headers["Authorization"] = `Bearer ${apiKey}`;
+  if (apiKey && apiSecret) {
+    config.headers["X-Api-Key"] = apiKey;
+    config.headers["X-Api-Secret"] = apiSecret;
   }
   return config;
 });
@@ -55,6 +57,18 @@ apiClient.interceptors.response.use(
     return Promise.reject(error);
   }
 );
+
+export const authApi = {
+  login: async (email, password) => {
+    console.log("[API] POST /auth/login - Logging in with email:", email);
+    const response = await axios.post(`${API_BASE_URL}/auth/login`, {
+      email,
+      password,
+    });
+    console.log("[API] POST /auth/login - Response:", response.data);
+    return response.data;
+  },
+};
 
 export const testApi = {
   getMerchant: async () => {
@@ -102,6 +116,16 @@ export const ordersApi = {
 };
 
 export const paymentsApi = {
+  getPayments: async () => {
+    console.log("[API] GET /payments - Fetching all payments");
+    const response = await apiClient.get("/payments");
+    console.log(
+      "[API] GET /payments - Response received:",
+      response.data.total,
+      "payments"
+    );
+    return response.data.data || [];
+  },
   createPayment: async (paymentData) => {
     console.log(
       "[API] POST /payments - Creating payment with data:",
