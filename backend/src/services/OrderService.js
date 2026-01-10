@@ -1,49 +1,57 @@
-import { getPrisma } from "../config/database.js";
+import { getDbClient } from "../config/database.js";
 import { generateOrderId } from "../utils/idGenerator.js";
 import { validateAmount } from "../utils/validators.js";
 
 export class OrderService {
   async createOrder(merchant, dto) {
-    const prisma = getPrisma();
+    const db = await getDbClient();
 
     // Validate amount
     if (!validateAmount(dto.amount)) {
       throw new Error("VALIDATION_ERROR: amount must be at least 100");
     }
 
-    const order = await prisma.order.create({
-      data: {
-        id: generateOrderId(),
-        merchant_id: merchant.id,
-        amount: dto.amount,
-        currency: dto.currency || "INR",
-        receipt: dto.receipt,
-        notes: dto.notes,
-        status: "created",
-      },
-    });
+    const orderId = generateOrderId();
+    const now = new Date();
 
-    return order;
+    const result = await db.query(
+      `INSERT INTO "Order" (id, merchant_id, amount, currency, receipt, notes, status, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       RETURNING *`,
+      [
+        orderId,
+        merchant.id,
+        dto.amount,
+        dto.currency || "INR",
+        dto.receipt || null,
+        dto.notes ? JSON.stringify(dto.notes) : null,
+        "created",
+        now,
+        now,
+      ]
+    );
+
+    return result.rows[0];
   }
 
   async getOrder(orderId, merchantId) {
-    const prisma = getPrisma();
+    const db = await getDbClient();
 
-    const order = await prisma.order.findFirst({
-      where: {
-        id: orderId,
-        merchant_id: merchantId,
-      },
-    });
+    const result = await db.query(
+      'SELECT * FROM "Order" WHERE id = $1 AND merchant_id = $2',
+      [orderId, merchantId]
+    );
 
-    return order || null;
+    return result.rows[0] || null;
   }
 
   async getOrderById(orderId) {
-    const prisma = getPrisma();
+    const db = await getDbClient();
 
-    return await prisma.order.findUnique({
-      where: { id: orderId },
-    });
+    const result = await db.query('SELECT * FROM "Order" WHERE id = $1', [
+      orderId,
+    ]);
+
+    return result.rows[0] || null;
   }
 }

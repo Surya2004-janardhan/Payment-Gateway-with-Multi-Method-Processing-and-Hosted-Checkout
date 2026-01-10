@@ -1,10 +1,10 @@
-import { getPrisma } from "../config/database.js";
+import { getDbClient } from "../config/database.js";
 
 export async function healthCheck(req, res) {
   try {
     // Check database connection
-    const prisma = getPrisma();
-    await prisma.$queryRaw`SELECT 1`;
+    const db = await getDbClient();
+    await db.query("SELECT 1");
     const dbStatus = "connected";
 
     res.status(200).json({

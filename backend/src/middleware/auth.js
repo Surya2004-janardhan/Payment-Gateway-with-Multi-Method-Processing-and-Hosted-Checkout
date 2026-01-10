@@ -1,4 +1,4 @@
-import { getPrisma } from "../config/database.js";
+import { getDbClient } from "../config/database.js";
 
 export async function authenticateApiKey(req, res, next) {
   try {
@@ -26,10 +26,12 @@ export async function authenticateApiKey(req, res, next) {
       return;
     }
 
-    const prisma = getPrisma();
-    const merchant = await prisma.merchant.findUnique({
-      where: { api_key: apiKey },
-    });
+    const db = await getDbClient();
+    const result = await db.query(
+      'SELECT * FROM "Merchant" WHERE api_key = $1',
+      [apiKey]
+    );
+    const merchant = result.rows[0];
 
     if (!merchant) {
       res.status(401).json({

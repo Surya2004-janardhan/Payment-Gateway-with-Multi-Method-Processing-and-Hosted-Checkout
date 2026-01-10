@@ -1,5 +1,5 @@
 import { OrderService } from "../services/OrderService.js";
-import { getPrisma } from "../config/database.js";
+import { getDbClient } from "../config/database.js";
 
 const orderService = new OrderService();
 
@@ -85,7 +85,7 @@ export async function createOrder(req, res) {
       receipt: order.receipt,
       notes: order.notes,
       status: order.status,
-      created_at: order.createdAt.toISOString(),
+      created_at: order.created_at.toISOString(),
     });
   } catch (error) {
     console.error("Create order error:", error);
@@ -115,13 +115,14 @@ export async function getOrders(req, res) {
     const merchant = req.merchant;
     console.log("GET Orders request - Merchant:", merchant?.id);
 
-    const prisma = getPrisma();
+    const dbClient = await getDbClient();
 
-    const orders = await prisma.order.findMany({
-      where: { merchant_id: merchant.id },
-      orderBy: { createdAt: "desc" },
-    });
+    const result = await dbClient.query(
+      'SELECT id, merchant_id, amount, currency, receipt, notes, status, created_at, updated_at FROM "Order" WHERE merchant_id = $1 ORDER BY created_at DESC',
+      [merchant.id]
+    );
 
+    const orders = result.rows;
     console.log("Found orders:", orders.length);
 
     const formattedOrders = orders.map((order) => ({
@@ -132,8 +133,8 @@ export async function getOrders(req, res) {
       receipt: order.receipt,
       notes: order.notes,
       status: order.status,
-      created_at: order.createdAt.toISOString(),
-      updated_at: order.updatedAt.toISOString(),
+      created_at: order.created_at.toISOString(),
+      updated_at: order.updated_at.toISOString(),
     }));
 
     res.status(200).json({
@@ -176,8 +177,8 @@ export async function getOrder(req, res) {
       receipt: order.receipt,
       notes: order.notes,
       status: order.status,
-      created_at: order.createdAt.toISOString(),
-      updated_at: order.updatedAt.toISOString(),
+      created_at: order.created_at.toISOString(),
+      updated_at: order.updated_at.toISOString(),
     });
   } catch (error) {
     console.error("Get order error:", error);
@@ -193,11 +194,15 @@ export async function getOrder(req, res) {
 export async function getOrderPublic(req, res) {
   try {
     const { orderId } = req.params;
-    const prisma = getPrisma();
 
-    const order = await prisma.order.findUnique({
-      where: { id: orderId },
-    });
+    const dbClient = await getDbClient();
+
+    const result = await dbClient.query(
+      'SELECT id, amount, currency, status, created_at FROM "Order" WHERE id = $1',
+      [orderId]
+    );
+
+    const order = result.rows[0];
 
     if (!order) {
       res.status(404).json({
@@ -214,7 +219,7 @@ export async function getOrderPublic(req, res) {
       amount: order.amount,
       currency: order.currency,
       status: order.status,
-      created_at: order.createdAt.toISOString(),
+      created_at: order.created_at.toISOString(),
     });
   } catch (error) {
     console.error("Get order public error:", error);

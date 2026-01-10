@@ -5,13 +5,12 @@ function CreateOrderForm({ merchant, onOrderCreated }) {
   const [formData, setFormData] = useState({
     amount: "",
     currency: "INR",
-    description: "",
+    receipt: "",
     customer_name: "",
-    customer_email: "",
-    customer_contact: "",
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [createdOrder, setCreatedOrder] = useState(null);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -22,6 +21,7 @@ function CreateOrderForm({ merchant, onOrderCreated }) {
     e.preventDefault();
     setLoading(true);
     setError("");
+    setCreatedOrder(null);
 
     // Validate amount
     const amount = parseInt(formData.amount);
@@ -31,37 +31,37 @@ function CreateOrderForm({ merchant, onOrderCreated }) {
       return;
     }
 
-    // Validate currency
-    if (!formData.currency) {
-      setError("Please select a currency");
-      setLoading(false);
-      return;
-    }
-
     try {
-      // Send only required fields to API (as per requirements.txt)
+      // Build order payload per requirements
       const orderPayload = {
         amount: amount,
         currency: formData.currency,
-        // Optional fields
-        ...(formData.description && {
-          notes: { description: formData.description },
-        }),
       };
+
+      // Add optional receipt field
+      if (formData.receipt) {
+        orderPayload.receipt = formData.receipt;
+      }
+
+      // Add optional notes field (JSON object with customer info)
+      if (formData.customer_name) {
+        orderPayload.notes = {
+          customer_name: formData.customer_name,
+        };
+      }
 
       console.log("Creating order with payload:", orderPayload);
       const response = await ordersApi.createOrder(orderPayload);
       console.log("Order created successfully:", response);
 
       if (response && response.id) {
+        setCreatedOrder(response);
         onOrderCreated(response);
         setFormData({
           amount: "",
           currency: "INR",
-          description: "",
+          receipt: "",
           customer_name: "",
-          customer_email: "",
-          customer_contact: "",
         });
         setError("");
       }
@@ -78,162 +78,167 @@ function CreateOrderForm({ merchant, onOrderCreated }) {
     }
   };
 
-  return (
-    <form
-      onSubmit={handleSubmit}
-      data-testid="create-order-form"
-      className="bg-white rounded-lg shadow p-8 mb-8"
-    >
-      <h2 className="text-2xl font-bold text-gray-900 mb-6">
-        Create New Order
-      </h2>
+  const handleGoToCheckout = () => {
+    if (createdOrder) {
+      // Checkout page runs on port 3001
+      window.open(
+        `http://localhost:3001/checkout?order_id=${createdOrder.id}`,
+        "_blank"
+      );
+    }
+  };
 
-      {error && (
-        <div
-          className="mb-6 p-4 bg-red-100 border border-red-400 text-red-700 rounded-lg"
-          data-testid="error-message"
-        >
-          {error}
+  return (
+    <div className="bg-white rounded-lg shadow p-8 mb-8">
+      <form onSubmit={handleSubmit} data-testid="create-order-form">
+        <h2 className="text-2xl font-bold text-gray-900 mb-6">
+          Create New Order
+        </h2>
+
+        {error && (
+          <div
+            className="mb-6 p-4 bg-red-100 border border-red-400 text-red-700 rounded-lg"
+            data-testid="error-message"
+          >
+            {error}
+          </div>
+        )}
+
+        {createdOrder && (
+          <div className="mb-6 p-4 bg-green-100 border border-green-400 text-green-700 rounded-lg">
+            <p className="font-semibold">Order Created Successfully!</p>
+            <p className="text-sm mt-1">
+              Order ID:{" "}
+              <code className="bg-green-200 px-1 rounded">
+                {createdOrder.id}
+              </code>
+            </p>
+            <p className="text-sm">
+              Amount: ₹{(createdOrder.amount / 100).toFixed(2)}
+            </p>
+            <button
+              type="button"
+              onClick={handleGoToCheckout}
+              className="mt-3 bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors"
+            >
+              Go to Checkout Page →
+            </button>
+          </div>
+        )}
+
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <label
+                className="block text-sm font-semibold text-gray-700 mb-2"
+                htmlFor="amount"
+              >
+                Amount (paise) <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="number"
+                id="amount"
+                name="amount"
+                value={formData.amount}
+                onChange={handleChange}
+                placeholder="e.g., 50000 for ₹500"
+                required
+                disabled={loading}
+                data-testid="amount-input"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
+              />
+            </div>
+
+            <div>
+              <label
+                className="block text-sm font-semibold text-gray-700 mb-2"
+                htmlFor="currency"
+              >
+                Currency
+              </label>
+              <select
+                id="currency"
+                name="currency"
+                value={formData.currency}
+                onChange={handleChange}
+                disabled={true}
+                data-testid="currency-select"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-100 cursor-not-allowed"
+              >
+                <option value="INR">INR (Indian Rupee)</option>
+              </select>
+              <p className="text-xs text-gray-500 mt-1">
+                Only INR is supported
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <label
+                className="block text-sm font-semibold text-gray-700 mb-2"
+                htmlFor="receipt"
+              >
+                Receipt ID (optional)
+              </label>
+              <input
+                type="text"
+                id="receipt"
+                name="receipt"
+                value={formData.receipt}
+                onChange={handleChange}
+                placeholder="e.g., receipt_123"
+                disabled={loading}
+                data-testid="receipt-input"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
+              />
+            </div>
+
+            <div>
+              <label
+                className="block text-sm font-semibold text-gray-700 mb-2"
+                htmlFor="customer_name"
+              >
+                Customer Name (optional)
+              </label>
+              <input
+                type="text"
+                id="customer_name"
+                name="customer_name"
+                value={formData.customer_name}
+                onChange={handleChange}
+                placeholder="Enter customer name"
+                disabled={loading}
+                data-testid="customer-name-input"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
+              />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            data-testid="submit-button"
+            className="w-full bg-gradient-to-r from-indigo-500 to-purple-600 text-white font-semibold py-3 rounded-lg hover:shadow-lg transform hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {loading ? "Creating..." : "Create Order"}
+          </button>
+        </div>
+      </form>
+
+      {/* Next Steps Guide */}
+      {!createdOrder && (
+        <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+          <h3 className="font-semibold text-blue-800 mb-2">📋 Payment Flow</h3>
+          <ol className="text-sm text-blue-700 list-decimal list-inside space-y-1">
+            <li>Create an order with amount (in paise, e.g., 50000 = ₹500)</li>
+            <li>Click "Go to Checkout Page" to open payment page</li>
+            <li>Customer selects payment method (UPI or Card)</li>
+            <li>Payment is processed and status is updated</li>
+          </ol>
         </div>
       )}
-
-      <div className="space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div>
-            <label
-              className="block text-sm font-semibold text-gray-700 mb-2"
-              htmlFor="amount"
-            >
-              Amount (INR) <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="number"
-              id="amount"
-              name="amount"
-              value={formData.amount}
-              onChange={handleChange}
-              placeholder="Enter amount"
-              required
-              disabled={loading}
-              data-testid="amount-input"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
-            />
-          </div>
-
-          <div>
-            <label
-              className="block text-sm font-semibold text-gray-700 mb-2"
-              htmlFor="currency"
-            >
-              Currency
-            </label>
-            <select
-              id="currency"
-              name="currency"
-              value={formData.currency}
-              onChange={handleChange}
-              disabled={loading}
-              data-testid="currency-select"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
-            >
-              <option value="INR">INR</option>
-              <option value="USD">USD</option>
-            </select>
-          </div>
-        </div>
-
-        <div>
-          <label
-            className="block text-sm font-semibold text-gray-700 mb-2"
-            htmlFor="description"
-          >
-            Description
-          </label>
-          <input
-            type="text"
-            id="description"
-            name="description"
-            value={formData.description}
-            onChange={handleChange}
-            placeholder="Enter order description"
-            disabled={loading}
-            data-testid="description-input"
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
-          />
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div>
-            <label
-              className="block text-sm font-semibold text-gray-700 mb-2"
-              htmlFor="customer_name"
-            >
-              Customer Name
-            </label>
-            <input
-              type="text"
-              id="customer_name"
-              name="customer_name"
-              value={formData.customer_name}
-              onChange={handleChange}
-              placeholder="Enter name"
-              disabled={loading}
-              data-testid="customer-name-input"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
-            />
-          </div>
-
-          <div>
-            <label
-              className="block text-sm font-semibold text-gray-700 mb-2"
-              htmlFor="customer_email"
-            >
-              Email
-            </label>
-            <input
-              type="email"
-              id="customer_email"
-              name="customer_email"
-              value={formData.customer_email}
-              onChange={handleChange}
-              placeholder="Enter email"
-              disabled={loading}
-              data-testid="customer-email-input"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
-            />
-          </div>
-
-          <div>
-            <label
-              className="block text-sm font-semibold text-gray-700 mb-2"
-              htmlFor="customer_contact"
-            >
-              Contact
-            </label>
-            <input
-              type="tel"
-              id="customer_contact"
-              name="customer_contact"
-              value={formData.customer_contact}
-              onChange={handleChange}
-              placeholder="Enter contact"
-              disabled={loading}
-              data-testid="customer-contact-input"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
-            />
-          </div>
-        </div>
-
-        <button
-          type="submit"
-          disabled={loading}
-          data-testid="submit-button"
-          className="w-full bg-gradient-to-r from-indigo-500 to-purple-600 text-white font-semibold py-3 rounded-lg hover:shadow-lg transform hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          {loading ? "Creating..." : "Create Order"}
-        </button>
-      </div>
-    </form>
+    </div>
   );
 }
 

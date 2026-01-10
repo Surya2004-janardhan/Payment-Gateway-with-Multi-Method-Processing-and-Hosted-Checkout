@@ -15,6 +15,7 @@ import {
   createPayment,
   getPayment,
   createPaymentPublic,
+  getPaymentPublic,
 } from "./controllers/payments.js";
 import { getTestMerchant } from "./controllers/test.js";
 
@@ -24,7 +25,12 @@ const app = express();
 const PORT = process.env.PORT || 8000;
 
 // Middleware
-app.use(cors());
+app.use(
+  cors({
+    origin: "*",
+    credentials: false,
+  })
+);
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
 
@@ -49,6 +55,7 @@ app.get("/api/v1/payments/:paymentId", authenticateApiKey, getPayment);
 
 // Payment public endpoint (no auth required)
 app.post("/api/v1/payments/public", createPaymentPublic);
+app.get("/api/v1/payments/:paymentId/public", getPaymentPublic);
 
 // Error handling middleware
 app.use((err, req, res, next) => {

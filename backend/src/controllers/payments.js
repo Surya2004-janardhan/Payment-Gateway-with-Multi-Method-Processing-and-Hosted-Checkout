@@ -1,5 +1,5 @@
 import { PaymentService } from "../services/PaymentService.js";
-import { getPrisma } from "../config/database.js";
+import { getDbClient } from "../config/database.js";
 
 const paymentService = new PaymentService();
 
@@ -197,7 +197,7 @@ export async function getPayment(req, res) {
 export async function createPaymentPublic(req, res) {
   try {
     const { order_id, method, vpa, card } = req.body;
-    const prisma = getPrisma();
+    const db = await getDbClient();
 
     if (!order_id) {
       res.status(400).json({
@@ -210,9 +210,10 @@ export async function createPaymentPublic(req, res) {
     }
 
     // Find order
-    const order = await prisma.order.findUnique({
-      where: { id: order_id },
-    });
+    const orderResult = await db.query('SELECT * FROM "Order" WHERE id = $1', [
+      order_id,
+    ]);
+    const order = orderResult.rows[0];
 
     if (!order) {
       res.status(404).json({
@@ -340,6 +341,56 @@ export async function createPaymentPublic(req, res) {
       return;
     }
 
+    res.status(500).json({
+      error: {
+        code: "INTERNAL_ERROR",
+        description: "An unexpected error occurred",
+      },
+    });
+  }
+}
+
+// Public endpoint for checking payment status (no auth required)
+export async function getPaymentPublic(req, res) {
+  try {
+    const { paymentId } = req.params;
+    const db = await getDbClient();
+
+    const result = await db.query(
+      'SELECT id, order_id, amount, currency, method, status, vpa, card_network, card_last4, created_at, updated_at FROM "Payment" WHERE id = $1',
+      [paymentId]
+    );
+
+    const payment = result.rows[0];
+
+    if (!payment) {
+      res.status(404).json({
+        error: {
+          code: "NOT_FOUND_ERROR",
+          description: "Payment not found",
+        },
+      });
+      return;
+    }
+
+    // Return payment info (safe for public consumption)
+    res.status(200).json({
+      id: payment.id,
+      order_id: payment.order_id,
+      amount: payment.amount,
+      currency: payment.currency,
+      method: payment.method,
+      status: payment.status,
+      ...(payment.method === "upi" && { vpa: payment.vpa }),
+      ...(payment.method === "card" && {
+        card_network: payment.card_network,
+        card_last4: payment.card_last4,
+      }),
+      created_at: payment.created_at.toISOString(),
+      updated_at: payment.updated_at.toISOString(),
+    });
+  } catch (error) {
+    console.error("Get payment public error:", error);
     res.status(500).json({
       error: {
         code: "INTERNAL_ERROR",

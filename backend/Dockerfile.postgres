@@ -1,0 +1,2 @@
+FROM postgres:15-alpine
+RUN echo "host    all             all             0.0.0.0/0               md5" >> /usr/local/share/postgresql/pg_hba.conf.sample

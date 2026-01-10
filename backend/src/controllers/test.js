@@ -1,4 +1,4 @@
-import { getPrisma } from "../config/database.js";
+import { getDbClient } from "../config/database.js";
 
 export async function getTestMerchant(req, res) {
   try {
@@ -15,12 +15,17 @@ export async function getTestMerchant(req, res) {
     }
 
     const apiKey = authHeader.substring(7); // Remove "Bearer " prefix
-    const prisma = getPrisma();
 
-    // Find merchant by API key
-    const merchant = await prisma.merchant.findUnique({
-      where: { api_key: apiKey },
-    });
+    // Get shared db client
+    const dbClient = await getDbClient();
+
+    // Find merchant by API key using direct SQL
+    const result = await dbClient.query(
+      'SELECT id, email, api_key FROM "Merchant" WHERE api_key = $1',
+      [apiKey]
+    );
+
+    const merchant = result.rows[0];
 
     if (!merchant) {
       res.status(401).json({
