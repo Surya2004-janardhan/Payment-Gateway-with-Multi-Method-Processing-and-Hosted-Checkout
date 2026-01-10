@@ -265,9 +265,11 @@ function PaymentForm({ order }) {
                 type="text"
                 placeholder="Card Number"
                 value={cardData.number}
-                onChange={(e) =>
-                  setCardData({ ...cardData, number: e.target.value })
-                }
+                onChange={(e) => {
+                  // Only allow digits and spaces for formatting
+                  const val = e.target.value.replace(/[^\d\s]/g, "");
+                  setCardData({ ...cardData, number: val });
+                }}
                 required
                 maxLength={19}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
@@ -282,25 +284,43 @@ function PaymentForm({ order }) {
                 data-test-id="expiry-input"
                 type="text"
                 placeholder="MM/YY"
-                value={
-                  cardData.expiry_month && cardData.expiry_year
-                    ? `${cardData.expiry_month}/${cardData.expiry_year}`
-                    : ""
-                }
+                value={(() => {
+                  if (cardData.expiry_month && cardData.expiry_year) {
+                    return `${cardData.expiry_month}/${cardData.expiry_year}`;
+                  } else if (cardData.expiry_month) {
+                    return cardData.expiry_month;
+                  }
+                  return "";
+                })()}
                 onChange={(e) => {
-                  const val = e.target.value.replace(/\D/g, "");
-                  if (val.length <= 2) {
+                  let val = e.target.value;
+                  // Remove non-digits except /
+                  val = val.replace(/[^\d/]/g, "");
+
+                  // Handle input with or without /
+                  if (val.includes("/")) {
+                    const parts = val.split("/");
                     setCardData({
                       ...cardData,
-                      expiry_month: val,
-                      expiry_year: "",
+                      expiry_month: parts[0].slice(0, 2),
+                      expiry_year: parts[1] ? parts[1].slice(0, 4) : "",
                     });
                   } else {
-                    setCardData({
-                      ...cardData,
-                      expiry_month: val.slice(0, 2),
-                      expiry_year: val.slice(2, 6),
-                    });
+                    // Auto-add slash after 2 digits
+                    const digits = val.replace(/\D/g, "");
+                    if (digits.length <= 2) {
+                      setCardData({
+                        ...cardData,
+                        expiry_month: digits,
+                        expiry_year: "",
+                      });
+                    } else {
+                      setCardData({
+                        ...cardData,
+                        expiry_month: digits.slice(0, 2),
+                        expiry_year: digits.slice(2, 6),
+                      });
+                    }
                   }
                 }}
                 required

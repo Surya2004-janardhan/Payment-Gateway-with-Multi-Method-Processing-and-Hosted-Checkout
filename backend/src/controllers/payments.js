@@ -62,7 +62,16 @@ export async function createPayment(req, res) {
       dto = { order_id, method, card };
     }
 
-    const payment = await paymentService.createPayment(merchant, dto);
+    const result = await paymentService.createPayment(merchant, dto);
+
+    // Check if validation returned an error
+    if (result.error) {
+      const statusCode = result.error.code === "NOT_FOUND_ERROR" ? 404 : 400;
+      res.status(statusCode).json({ error: result.error });
+      return;
+    }
+
+    const payment = result;
 
     if (method === "upi") {
       res.status(201).json({
@@ -90,46 +99,6 @@ export async function createPayment(req, res) {
     }
   } catch (error) {
     console.error("Create payment error:", error);
-
-    if (error.message?.includes("NOT_FOUND_ERROR")) {
-      res.status(404).json({
-        error: {
-          code: "NOT_FOUND_ERROR",
-          description: "Order not found or does not belong to this merchant",
-        },
-      });
-      return;
-    }
-
-    if (error.message?.includes("INVALID_VPA")) {
-      res.status(400).json({
-        error: {
-          code: "INVALID_VPA",
-          description: "VPA format invalid",
-        },
-      });
-      return;
-    }
-
-    if (error.message?.includes("INVALID_CARD")) {
-      res.status(400).json({
-        error: {
-          code: "INVALID_CARD",
-          description: "Card validation failed",
-        },
-      });
-      return;
-    }
-
-    if (error.message?.includes("EXPIRED_CARD")) {
-      res.status(400).json({
-        error: {
-          code: "EXPIRED_CARD",
-          description: "Card expiry date invalid",
-        },
-      });
-      return;
-    }
 
     res.status(500).json({
       error: {
@@ -272,7 +241,16 @@ export async function createPaymentPublic(req, res) {
       dto = { order_id, method, card };
     }
 
-    const payment = await paymentService.createPayment(tempMerchant, dto);
+    const result = await paymentService.createPayment(tempMerchant, dto);
+
+    // Check if validation returned an error
+    if (result.error) {
+      const statusCode = result.error.code === "NOT_FOUND_ERROR" ? 404 : 400;
+      res.status(statusCode).json({ error: result.error });
+      return;
+    }
+
+    const payment = result;
 
     if (method === "upi") {
       res.status(201).json({
@@ -300,46 +278,6 @@ export async function createPaymentPublic(req, res) {
     }
   } catch (error) {
     console.error("Create payment public error:", error);
-
-    if (error.message?.includes("NOT_FOUND_ERROR")) {
-      res.status(404).json({
-        error: {
-          code: "NOT_FOUND_ERROR",
-          description: "Order not found",
-        },
-      });
-      return;
-    }
-
-    if (error.message?.includes("INVALID_VPA")) {
-      res.status(400).json({
-        error: {
-          code: "INVALID_VPA",
-          description: "VPA format invalid",
-        },
-      });
-      return;
-    }
-
-    if (error.message?.includes("INVALID_CARD")) {
-      res.status(400).json({
-        error: {
-          code: "INVALID_CARD",
-          description: "Card validation failed",
-        },
-      });
-      return;
-    }
-
-    if (error.message?.includes("EXPIRED_CARD")) {
-      res.status(400).json({
-        error: {
-          code: "EXPIRED_CARD",
-          description: "Card expiry date invalid",
-        },
-      });
-      return;
-    }
 
     res.status(500).json({
       error: {

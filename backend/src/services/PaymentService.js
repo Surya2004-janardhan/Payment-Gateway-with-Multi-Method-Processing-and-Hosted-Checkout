@@ -19,23 +19,38 @@ export class PaymentService {
     const order = orderResult.rows[0];
 
     if (!order) {
-      throw new Error(
-        "NOT_FOUND_ERROR: Order not found or does not belong to this merchant"
-      );
+      return {
+        error: {
+          code: "NOT_FOUND_ERROR",
+          description: "Order not found or does not belong to this merchant",
+        },
+      };
     }
 
     // Validate payment method
     if (dto.method === "upi") {
       if (!validateVPA(dto.vpa)) {
-        throw new Error("INVALID_VPA: VPA format invalid");
+        return {
+          error: { code: "INVALID_VPA", description: "VPA format invalid" },
+        };
       }
     } else if (dto.method === "card") {
       if (!validateCardNumber(dto.card.number)) {
-        throw new Error("INVALID_CARD: Card validation failed");
+        return {
+          error: {
+            code: "INVALID_CARD",
+            description: "Card validation failed",
+          },
+        };
       }
 
       if (!validateCardExpiry(dto.card.expiry_month, dto.card.expiry_year)) {
-        throw new Error("EXPIRED_CARD: Card expiry date invalid");
+        return {
+          error: {
+            code: "EXPIRED_CARD",
+            description: "Card expiry date invalid",
+          },
+        };
       }
     }
 
