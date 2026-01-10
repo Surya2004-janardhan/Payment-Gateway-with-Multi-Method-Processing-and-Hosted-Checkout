@@ -1,108 +1,72 @@
+version: '3.8'
+
 services:
-  # PostgreSQL Database
   postgres:
     image: postgres:15-alpine
-    container_name: gpp_postgres
+    container_name: pg_gateway
     environment:
-      POSTGRES_USER: gpp_user
-      POSTGRES_PASSWORD: gpp_password_123
-      POSTGRES_DB: gpp_db
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
+      POSTGRES_DB: payment_gateway
+      POSTGRES_USER: gateway_user
+      POSTGRES_PASSWORD: gateway_pass
     ports:
       - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend/init.sql:/docker-entrypoint-initdb.d/init.sql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U gpp_user -d gpp_db"]
+      test: ["CMD-SHELL", "pg_isready -U gateway_user -d payment_gateway"]
       interval: 10s
       timeout: 5s
       retries: 5
     networks:
-      - gpp_network
+      - gateway_network
 
-  # Backend API Server
-  backend:
+  api:
     build:
       context: ./backend
-      dockerfile: Dockerfile
-    container_name: gpp_backend
-    environment:
-      DATABASE_URL: postgresql://gpp_user:gpp_password_123@postgres:5432/gpp_db
-      PORT: 8000
-      NODE_ENV: production
+    container_name: gateway_api
     ports:
       - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql://gateway_user:gateway_pass@postgres:5432/payment_gateway
+      PORT: 8000
+      NODE_ENV: production
     depends_on:
       postgres:
         condition: service_healthy
-    volumes:
-      - ./backend/src:/app/src
-      - ./backend/prisma:/app/prisma
     networks:
-      - gpp_network
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 40s
-    develop:
-      watch:
-        - path: ./backend/src
-          action: rebuild
-        - path: ./backend/prisma
-          action: rebuild
+      - gateway_network
+    restart: unless-stopped
 
-  # Frontend Dashboard
-  frontend:
+  dashboard:
     build:
       context: ./frontend
-      dockerfile: Dockerfile
-    container_name: gpp_frontend
+    container_name: gateway_dashboard
     ports:
-      - "3000:3000"
+      - "3000:80"
     environment:
-      REACT_APP_API_URL: http://backend:8000
+      REACT_APP_API_URL: http://localhost:8000
     depends_on:
-      - backend
-    volumes:
-      - ./frontend/src:/app/src
-      - ./frontend/public:/app/public
+      - api
     networks:
-      - gpp_network
-    develop:
-      watch:
-        - path: ./frontend/src
-          action: rebuild
-        - path: ./frontend/public
-          action: rebuild
+      - gateway_network
 
-  # Checkout Page
   checkout:
     build:
       context: ./checkout-page
-      dockerfile: Dockerfile
-    container_name: gpp_checkout
+    container_name: gateway_checkout
     ports:
-      - "3001:3001"
+      - "3001:80"
     environment:
-      REACT_APP_API_URL: http://backend:8000
+      REACT_APP_API_URL: http://localhost:8000
     depends_on:
-      - backend
-    volumes:
-      - ./checkout-page/src:/app/src
-      - ./checkout-page/public:/app/public
+      - api
     networks:
-      - gpp_network
-    develop:
-      watch:
-        - path: ./checkout-page/src
-          action: rebuild
-        - path: ./checkout-page/public
-          action: rebuild
+      - gateway_network
 
 volumes:
   postgres_data:
 
 networks:
-  gpp_network:
+  gateway_network:
     driver: bridge

@@ -1,27 +1,18 @@
-import { PrismaClient } from "@prisma/client";
 import pg from "pg";
 const { Client } = pg;
 
-let prismaInstance = null;
 let dbClient = null;
 
 // Shared database client
 export async function getDbClient() {
   if (!dbClient) {
-    // Try connection string from environment first
-    const connString = process.env.DATABASE_URL;
+    // Use DATABASE_URL from environment (for Docker) or fallback to local dev config
+    // Default: postgresql://gateway_user:gateway_pass@localhost:5432/payment_gateway
+    const connString =
+      process.env.DATABASE_URL ||
+      "postgresql://gateway_user:gateway_pass@localhost:5432/payment_gateway";
 
-    if (connString) {
-      dbClient = new Client(connString);
-    } else {
-      dbClient = new Client({
-        user: "postgres",
-        password: "test",
-        host: "127.0.0.1",
-        port: 5433,
-        database: "payment_db",
-      });
-    }
+    dbClient = new Client({ connectionString: connString });
     try {
       await dbClient.connect();
       console.log("✓ Direct PostgreSQL client connected");
@@ -33,18 +24,9 @@ export async function getDbClient() {
   return dbClient;
 }
 
-export function getPrisma() {
-  if (!prismaInstance) {
-    prismaInstance = new PrismaClient({
-      // This will prevent actual connection attempts
-    });
-  }
-  return prismaInstance;
-}
-
 export async function initializeDatabase() {
   try {
-    // Actually test the connection
+    // Test the connection
     const db = await getDbClient();
     await db.query("SELECT 1");
     console.log("✓ Database connection established");
@@ -65,13 +47,9 @@ export async function initializeDatabase() {
   }
 }
 
-async function seedDatabase() {
-  // Seeding disabled - use manual SQL instead
-  console.log("✓ Skipping seed (manual SQL schema already applied)");
-}
-
 export async function disconnectDatabase() {
-  if (prismaInstance) {
-    await prismaInstance.$disconnect();
+  if (dbClient) {
+    await dbClient.end();
+    dbClient = null;
   }
 }

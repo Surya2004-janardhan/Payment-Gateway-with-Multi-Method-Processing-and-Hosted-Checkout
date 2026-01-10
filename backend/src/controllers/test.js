@@ -2,36 +2,22 @@ import { getDbClient } from "../config/database.js";
 
 export async function getTestMerchant(req, res) {
   try {
-    // Get API key from Authorization header
-    const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      res.status(401).json({
-        error: {
-          code: "UNAUTHORIZED_ERROR",
-          description: "Missing or invalid API key",
-        },
-      });
-      return;
-    }
-
-    const apiKey = authHeader.substring(7); // Remove "Bearer " prefix
-
     // Get shared db client
     const dbClient = await getDbClient();
 
-    // Find merchant by API key using direct SQL
+    // Find test merchant by exact email (no auth required per requirements)
     const result = await dbClient.query(
-      'SELECT id, email, api_key FROM "Merchant" WHERE api_key = $1',
-      [apiKey]
+      'SELECT id, email, api_key FROM "Merchant" WHERE email = $1',
+      ["test@example.com"]
     );
 
     const merchant = result.rows[0];
 
     if (!merchant) {
-      res.status(401).json({
+      res.status(404).json({
         error: {
-          code: "UNAUTHORIZED_ERROR",
-          description: "Invalid API key",
+          code: "NOT_FOUND_ERROR",
+          description: "Test merchant not found",
         },
       });
       return;
