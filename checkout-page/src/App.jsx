@@ -8,6 +8,7 @@ function App() {
     <Router>
       <Routes>
         <Route path="/checkout/:orderId" element={<CheckoutPage />} />
+        <Route path="/checkout" element={<CheckoutPage />} />
         <Route
           path="/payment-status/:paymentId"
           element={<PaymentStatusPage />}

@@ -201,6 +201,12 @@ function HomePage({ merchant, onLogout }) {
                     >
                       Created At
                     </th>
+                    <th
+                      className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider"
+                      data-testid="table-header-checkout"
+                    >
+                      Checkout
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-200">
@@ -251,6 +257,20 @@ function HomePage({ merchant, onLogout }) {
                         data-testid={`order-created-${order.id}`}
                       >
                         {new Date(order.created_at).toLocaleDateString()}
+                      </td>
+                      <td
+                        className="px-6 py-4 text-sm"
+                        data-testid={`order-checkout-${order.id}`}
+                      >
+                        <a
+                          href={`http://localhost:3001/checkout?order_id=${order.id}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center px-3 py-1 bg-indigo-500 text-white text-xs font-semibold rounded hover:bg-indigo-600 transition-colors"
+                          data-testid={`checkout-link-${order.id}`}
+                        >
+                          Pay →
+                        </a>
                       </td>
                     </tr>
                   ))}

@@ -1,172 +1,366 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { paymentsApi } from "../services/api";
-import PaymentStatusPage from "../pages/PaymentStatusPage";
 
 function PaymentForm({ order }) {
-  const [paymentMethod, setPaymentMethod] = useState("upi");
-  const [formData, setFormData] = useState({
-    upi_id: "",
-    card_number: "",
-    card_expiry: "",
-    card_cvv: "",
+  const [paymentMethod, setPaymentMethod] = useState(null);
+  const [vpa, setVpa] = useState("");
+  const [cardData, setCardData] = useState({
+    number: "",
+    expiry_month: "",
+    expiry_year: "",
+    cvv: "",
+    holder_name: "",
   });
   const [loading, setLoading] = useState(false);
-  const [paymentStatus, setPaymentStatus] = useState(null);
+  const [paymentResult, setPaymentResult] = useState(null);
+  const [pollingPaymentId, setPollingPaymentId] = useState(null);
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData({ ...formData, [name]: value });
+  // Poll for payment status every 2 seconds
+  useEffect(() => {
+    if (!pollingPaymentId) return;
+
+    const pollInterval = setInterval(async () => {
+      try {
+        const response = await paymentsApi.getPaymentPublic(pollingPaymentId);
+        if (response.status === "success" || response.status === "failed") {
+          clearInterval(pollInterval);
+          setPaymentResult(response);
+          setLoading(false);
+        }
+      } catch (error) {
+        console.error("Polling error:", error);
+      }
+    }, 2000);
+
+    return () => clearInterval(pollInterval);
+  }, [pollingPaymentId]);
+
+  const formatAmount = (amount) => {
+    return `₹${(amount / 100).toFixed(2)}`;
   };
 
-  const handlePayment = async (e) => {
+  const handleUPISubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
 
     try {
-      const paymentPayload = {
+      const payload = {
         order_id: order.id,
-        method: paymentMethod,
-        amount: order.amount,
-        currency: order.currency,
-        ...formData,
+        method: "upi",
+        vpa: vpa,
       };
 
-      const response = await paymentsApi.createPaymentPublic(paymentPayload);
-      setPaymentStatus(response);
+      const response = await paymentsApi.createPaymentPublic(payload);
+
+      if (response.status === "processing") {
+        setPollingPaymentId(response.id);
+      } else {
+        setPaymentResult(response);
+        setLoading(false);
+      }
     } catch (error) {
-      setPaymentStatus({
+      setPaymentResult({
         status: "failed",
-        message: error.response?.data?.message || "Payment failed. Please try again.",
+        error_description:
+          error.response?.data?.error?.description ||
+          "Payment failed. Please try again.",
       });
-    } finally {
       setLoading(false);
     }
   };
 
-  if (paymentStatus) {
-    return <PaymentStatusPage status={paymentStatus} />;
+  const handleCardSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+
+    try {
+      const payload = {
+        order_id: order.id,
+        method: "card",
+        card: {
+          number: cardData.number.replace(/\s/g, ""),
+          expiry_month: cardData.expiry_month,
+          expiry_year: cardData.expiry_year,
+          cvv: cardData.cvv,
+          holder_name: cardData.holder_name,
+        },
+      };
+
+      const response = await paymentsApi.createPaymentPublic(payload);
+
+      if (response.status === "processing") {
+        setPollingPaymentId(response.id);
+      } else {
+        setPaymentResult(response);
+        setLoading(false);
+      }
+    } catch (error) {
+      setPaymentResult({
+        status: "failed",
+        error_description:
+          error.response?.data?.error?.description ||
+          "Payment failed. Please try again.",
+      });
+      setLoading(false);
+    }
+  };
+
+  const handleRetry = () => {
+    setPaymentResult(null);
+    setPollingPaymentId(null);
+    setPaymentMethod(null);
+    setVpa("");
+    setCardData({
+      number: "",
+      expiry_month: "",
+      expiry_year: "",
+      cvv: "",
+      holder_name: "",
+    });
+  };
+
+  // Success State - check FIRST before loading
+  if (paymentResult?.status === "success") {
+    return (
+      <div
+        data-test-id="success-state"
+        className="bg-white rounded-lg shadow p-6 text-center"
+      >
+        <div className="text-green-500 text-6xl mb-4">✓</div>
+        <h2 className="text-2xl font-bold text-green-600 mb-4">
+          Payment Successful!
+        </h2>
+        <div className="mb-4">
+          <span>Payment ID: </span>
+          <span data-test-id="payment-id" className="font-semibold">
+            {paymentResult.id}
+          </span>
+        </div>
+        <span data-test-id="success-message" className="text-gray-600">
+          Your payment has been processed successfully
+        </span>
+      </div>
+    );
+  }
+
+  // Error State - check BEFORE loading so errors show immediately
+  if (paymentResult?.status === "failed") {
+    return (
+      <div
+        data-test-id="error-state"
+        className="bg-white rounded-lg shadow p-6 text-center"
+      >
+        <div className="text-red-500 text-6xl mb-4">✗</div>
+        <h2 className="text-2xl font-bold text-red-600 mb-4">Payment Failed</h2>
+        <span data-test-id="error-message" className="text-gray-600 block mb-6">
+          {paymentResult.error_description || "Payment could not be processed"}
+        </span>
+        <button
+          data-test-id="retry-button"
+          onClick={handleRetry}
+          className="bg-indigo-600 text-white px-6 py-2 rounded-lg hover:bg-indigo-700"
+        >
+          Try Again
+        </button>
+      </div>
+    );
+  }
+
+  // Processing State - only show if no result yet
+  if (loading) {
+    return (
+      <div
+        data-test-id="processing-state"
+        className="bg-white rounded-lg shadow p-6 text-center"
+      >
+        <div className="spinner mx-auto mb-4 w-12 h-12 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin"></div>
+        <span
+          data-test-id="processing-message"
+          className="text-lg text-gray-700"
+        >
+          Processing payment...
+        </span>
+      </div>
+    );
   }
 
   return (
-    <form data-testid="payment-form" onSubmit={handlePayment} className="bg-white rounded-lg shadow p-6">
-      <h2 className="text-2xl font-bold text-gray-900 mb-6">Payment Method</h2>
-
-      <div className="space-y-6">
-        <div>
-          <label className="block text-sm font-semibold text-gray-700 mb-4">Select Payment Method</label>
-          <div className="space-y-3">
-            {["upi", "card", "net_banking"].map((method) => (
-              <div key={method} className="flex items-center">
-                <input
-                  type="radio"
-                  id={method}
-                  name="paymentMethod"
-                  value={method}
-                  checked={paymentMethod === method}
-                  onChange={(e) => setPaymentMethod(e.target.value)}
-                  disabled={loading}
-                  data-testid={`payment-method-${method}`}
-                  className="w-4 h-4 text-indigo-600 cursor-pointer disabled:cursor-not-allowed"
-                />
-                <label htmlFor={method} className="ml-3 text-sm font-medium text-gray-700 cursor-pointer">
-                  {method === "upi" && "UPI"}
-                  {method === "card" && "Credit/Debit Card"}
-                  {method === "net_banking" && "Net Banking"}
-                </label>
-              </div>
-            ))}
-          </div>
+    <div
+      data-test-id="checkout-container"
+      className="bg-white rounded-lg shadow p-6"
+    >
+      {/* Payment Method Selection */}
+      <div data-test-id="payment-methods" className="mb-6">
+        <h2 className="text-xl font-bold mb-4">Select Payment Method</h2>
+        <div className="flex gap-4">
+          <button
+            type="button"
+            data-test-id="method-upi"
+            data-method="upi"
+            onClick={() => setPaymentMethod("upi")}
+            className={`flex-1 py-3 px-4 rounded-lg border-2 font-semibold transition-all ${
+              paymentMethod === "upi"
+                ? "border-indigo-600 bg-indigo-50 text-indigo-600"
+                : "border-gray-300 hover:border-gray-400"
+            }`}
+          >
+            UPI
+          </button>
+          <button
+            type="button"
+            data-test-id="method-card"
+            data-method="card"
+            onClick={() => setPaymentMethod("card")}
+            className={`flex-1 py-3 px-4 rounded-lg border-2 font-semibold transition-all ${
+              paymentMethod === "card"
+                ? "border-indigo-600 bg-indigo-50 text-indigo-600"
+                : "border-gray-300 hover:border-gray-400"
+            }`}
+          >
+            Card
+          </button>
         </div>
+      </div>
 
-        {paymentMethod === "upi" && (
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2" htmlFor="upi_id">
-              UPI ID
+      {/* UPI Payment Form */}
+      {paymentMethod === "upi" && (
+        <form data-test-id="upi-form" onSubmit={handleUPISubmit}>
+          <div className="mb-4">
+            <label className="block text-sm font-semibold text-gray-700 mb-2">
+              UPI ID (VPA)
             </label>
             <input
+              data-test-id="vpa-input"
               type="text"
-              id="upi_id"
-              name="upi_id"
-              value={formData.upi_id}
-              onChange={handleChange}
-              placeholder="user@upi"
+              placeholder="username@bank"
+              value={vpa}
+              onChange={(e) => setVpa(e.target.value)}
               required
-              disabled={loading}
-              data-testid="upi-input"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
+            <p className="text-xs text-gray-500 mt-1">
+              e.g., user@paytm, john.doe@okhdfcbank
+            </p>
           </div>
-        )}
+          <button
+            data-test-id="pay-button"
+            type="submit"
+            className="w-full bg-green-600 text-white font-semibold py-3 rounded-lg hover:bg-green-700 transition-colors"
+          >
+            Pay {formatAmount(order.amount)}
+          </button>
+        </form>
+      )}
 
-        {paymentMethod === "card" && (
-          <>
+      {/* Card Payment Form */}
+      {paymentMethod === "card" && (
+        <form data-test-id="card-form" onSubmit={handleCardSubmit}>
+          <div className="space-y-4">
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-2" htmlFor="card_number">
+              <label className="block text-sm font-semibold text-gray-700 mb-2">
                 Card Number
               </label>
               <input
+                data-test-id="card-number-input"
                 type="text"
-                id="card_number"
-                name="card_number"
-                value={formData.card_number}
-                onChange={handleChange}
-                placeholder="1234 5678 9012 3456"
+                placeholder="Card Number"
+                value={cardData.number}
+                onChange={(e) =>
+                  setCardData({ ...cardData, number: e.target.value })
+                }
                 required
-                disabled={loading}
-                data-testid="card-number-input"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
+                maxLength={19}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2" htmlFor="card_expiry">
-                  Expiry Date
-                </label>
-                <input
-                  type="text"
-                  id="card_expiry"
-                  name="card_expiry"
-                  value={formData.card_expiry}
-                  onChange={handleChange}
-                  placeholder="MM/YY"
-                  required
-                  disabled={loading}
-                  data-testid="card-expiry-input"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2" htmlFor="card_cvv">
-                  CVV
-                </label>
-                <input
-                  type="text"
-                  id="card_cvv"
-                  name="card_cvv"
-                  value={formData.card_cvv}
-                  onChange={handleChange}
-                  placeholder="123"
-                  required
-                  disabled={loading}
-                  data-testid="card-cvv-input"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
-                />
-              </div>
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-2">
+                Expiry (MM/YY)
+              </label>
+              <input
+                data-test-id="expiry-input"
+                type="text"
+                placeholder="MM/YY"
+                value={
+                  cardData.expiry_month && cardData.expiry_year
+                    ? `${cardData.expiry_month}/${cardData.expiry_year}`
+                    : ""
+                }
+                onChange={(e) => {
+                  const val = e.target.value.replace(/\D/g, "");
+                  if (val.length <= 2) {
+                    setCardData({
+                      ...cardData,
+                      expiry_month: val,
+                      expiry_year: "",
+                    });
+                  } else {
+                    setCardData({
+                      ...cardData,
+                      expiry_month: val.slice(0, 2),
+                      expiry_year: val.slice(2, 6),
+                    });
+                  }
+                }}
+                required
+                maxLength={7}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
             </div>
-          </>
-        )}
 
-        <button
-          type="submit"
-          disabled={loading}
-          data-testid="pay-button"
-          className="w-full bg-gradient-to-r from-green-500 to-emerald-600 text-white font-semibold py-3 rounded-lg hover:shadow-lg transform hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          {loading ? "Processing..." : `Pay ?${order.amount}`}
-        </button>
-      </div>
-    </form>
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-2">
+                CVV
+              </label>
+              <input
+                data-test-id="cvv-input"
+                type="password"
+                placeholder="CVV"
+                value={cardData.cvv}
+                onChange={(e) =>
+                  setCardData({ ...cardData, cvv: e.target.value })
+                }
+                required
+                maxLength={4}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-2">
+                Name on Card
+              </label>
+              <input
+                data-test-id="cardholder-name-input"
+                type="text"
+                placeholder="Name on Card"
+                value={cardData.holder_name}
+                onChange={(e) =>
+                  setCardData({ ...cardData, holder_name: e.target.value })
+                }
+                required
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+          </div>
+
+          <button
+            data-test-id="pay-button"
+            type="submit"
+            className="w-full mt-6 bg-green-600 text-white font-semibold py-3 rounded-lg hover:bg-green-700 transition-colors"
+          >
+            Pay {formatAmount(order.amount)}
+          </button>
+        </form>
+      )}
+
+      {!paymentMethod && (
+        <p className="text-center text-gray-500">
+          Please select a payment method above
+        </p>
+      )}
+    </div>
   );
 }
 
