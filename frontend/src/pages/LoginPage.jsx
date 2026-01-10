@@ -24,7 +24,7 @@ function LoginPage({ onLogin }) {
         // Store merchant details
         localStorage.setItem("merchant", JSON.stringify(merchant));
         onLogin(merchant);
-        navigate("/");
+        navigate("/dashboard");
       } else {
         throw new Error("Invalid API key");
       }

@@ -36,14 +36,14 @@ function App() {
           path="/login"
           element={
             isAuthenticated ? (
-              <Navigate to="/" replace />
+              <Navigate to="/dashboard" replace />
             ) : (
               <LoginPage onLogin={handleLogin} />
             )
           }
         />
         <Route
-          path="/"
+          path="/dashboard"
           element={
             isAuthenticated ? (
               <HomePage merchant={merchantData} onLogout={handleLogout} />
@@ -52,6 +52,7 @@ function App() {
             )
           }
         />
+        <Route path="/" element={<Navigate to="/dashboard" replace />} />
         <Route
           path="/transactions"
           element={

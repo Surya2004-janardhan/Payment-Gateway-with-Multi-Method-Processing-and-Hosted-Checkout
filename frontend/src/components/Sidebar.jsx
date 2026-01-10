@@ -6,7 +6,7 @@ function Sidebar({ merchant, onLogout, currentPage }) {
 
   const handleLogout = () => {
     onLogout();
-    navigate("/");
+    navigate("/login");
   };
 
   const navItems = [
@@ -18,15 +18,24 @@ function Sidebar({ merchant, onLogout, currentPage }) {
   return (
     <div className="w-64 bg-white shadow-lg border-r border-gray-200 flex flex-col">
       <div className="p-6 border-b border-gray-200">
-        <h1 data-testid="sidebar-title" className="text-2xl font-bold text-indigo-600">GPP</h1>
-        <p data-testid="merchant-email" className="text-sm text-gray-600 mt-2">{merchant?.email}</p>
+        <h1
+          data-testid="sidebar-title"
+          className="text-2xl font-bold text-indigo-600"
+        >
+          GPP
+        </h1>
+        <p data-testid="merchant-email" className="text-sm text-gray-600 mt-2">
+          {merchant?.email}
+        </p>
       </div>
 
       <nav className="flex-1 p-6">
         {navItems.map((item) => (
           <button
             key={item.id}
-            onClick={() => navigate(item.id === "home" ? "/home" : `/${item.id}`)}
+            onClick={() =>
+              navigate(item.id === "home" ? "/dashboard" : `/${item.id}`)
+            }
             data-testid={`nav-link-${item.id}`}
             className={`w-full text-left px-4 py-3 rounded-lg mb-3 font-semibold transition-all flex items-center gap-3 ${
               currentPage === item.id
